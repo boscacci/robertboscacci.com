@@ -6,9 +6,10 @@ lastmod: 2026-12-01T00:00:00-08:00
 showReadingTime: false
 draft: false
 weight: 100
-description: "Robert Boscacci is a Seattle data engineer and former film colorist who builds mobility technology and uses AI coding tools to solve problems he knows firsthand."
+description: "Robert Boscacci is a Seattle software engineer and former film colorist who builds mobility technology and uses AI coding tools to solve problems he knows firsthand."
 keywords:
  - Robert Boscacci
+ - Software Engineering
  - Data science
  - Data Engineering
  - Computer Vision
@@ -24,7 +25,7 @@ tags:
   - DevOps
   - Automation
 ---
-I'm a Seattle-based data engineer, [author](/book/), and former [film colorist and dailies technician](https://www.imdb.com/name/nm4574526/). I work with [SilverRide](https://silverride.com/), building technology that helps older adults and people who need extra assistance get where they need to go.
+I'm a Seattle-based software engineer, [author](/book/), and former [film colorist and dailies technician](https://www.imdb.com/name/nm4574526/). I work with [SilverRide](https://silverride.com/), building technology that helps older adults and people who need extra assistance get where they need to go.
 
 I use coding agents like Codex to try ideas faster. The interesting work starts with knowing a job well enough to spot where people get stuck. Then I get specific about what should happen, what can go wrong, and how I'll tell if the result helps.
 
