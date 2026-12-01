@@ -8,7 +8,6 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Like heroku, but AWS"
 tags:
   - AWS
-  - Elastic Beanstalk
-  - Deployment
-  - Configuration Management
+  - DevOps
+  - Product and Web Development
 ---

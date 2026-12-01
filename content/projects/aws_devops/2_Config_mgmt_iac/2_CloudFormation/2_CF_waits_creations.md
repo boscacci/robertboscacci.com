@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "How are these similar but different?"
 tags:
   - AWS
-  - CloudFormation
-  - Infrastructure as Code
-  - Deployment
+  - DevOps
+  - Automation
 ---
 ## What are wait conditions for?
 - It's a CF resource, like anything else

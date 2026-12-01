@@ -9,9 +9,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 Summary: "Multi-account"
 tags:
   - AWS
-  - Multi-Account AWS
-  - CloudFormation
-  - CI and CD
+  - DevOps
+  - Automation
 ---
 
 ## Why deploy to multiple accounts?

@@ -10,7 +10,6 @@ pass the aws devops professional certification by sharing his notes here."
 summary: "Beanstalk, CF, API gateway, Fargate, ECS"
 tags:
   - AWS
-  - Infrastructure as Code
-  - Configuration Management
-  - Deployment
+  - DevOps
+  - Automation
 ---

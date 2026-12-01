@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Sherlock"
 tags:
   - AWS
-  - Cloud Security
-  - Incident Response
-  - Threat Detection
+  - DevOps
+  - Security and Privacy
 ---
 
 # What's Detective?

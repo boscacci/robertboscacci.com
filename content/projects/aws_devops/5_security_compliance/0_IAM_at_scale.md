@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Big IAM Energy"
 tags:
   - AWS
-  - Identity and Access Management
-  - Cloud Security
-  - Multi-Account AWS
+  - DevOps
+  - Security and Privacy
 ---
 
 # Use AWS Orgs

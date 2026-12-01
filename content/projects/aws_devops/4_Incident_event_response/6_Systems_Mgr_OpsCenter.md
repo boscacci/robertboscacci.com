@@ -10,9 +10,8 @@ Description: "Robert Boscacci is a devops engineer. He wants to help you \
 summary: "Which services? How to use?"
 tags:
   - AWS
-  - Systems Manager
-  - Incident Response
-  - Observability
+  - DevOps
+  - Automation
 ---
 
 ## What's OpsCenter?

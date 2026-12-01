@@ -18,9 +18,8 @@ keywords:
  - Startup Niche
 tags:
   - Entrepreneurship
-  - Market Research
-  - Marketing
-  - Reading Notes
+  - Writing
+  - Product and Web Development
 ---
 
 ## How do you find folks to build for?

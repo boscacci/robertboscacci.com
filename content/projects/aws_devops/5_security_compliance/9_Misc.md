@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Everything else"
 tags:
   - AWS
-  - Identity and Access Management
-  - Cloud Security
-  - Multi-Account AWS
+  - DevOps
+  - Security and Privacy
 ---
 
 ## Which identity providers can be used for login?

@@ -8,8 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "General notes on HA"
 tags:
   - AWS
-  - Cloud Architecture
-  - High Availability
+  - DevOps
+  - Automation
 ---
 
 ## What?

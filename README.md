@@ -24,7 +24,8 @@ hugo --gc --minify --cleanDestinationDir --environment development --baseURL "ht
 ## Content tags
 
 Add three to five topic labels under `tags` in the front matter of each public post
-or page. Reuse the spelling and capitalization from `/tags/` when a topic fits.
+or page. Choose from the shared topics listed on `/tags/`. Keep that list at roughly
+eight to twelve topics so visitors can scan it easily.
 Use `params.researchTopics` for by-link family research so its topics stay out of
 the public tag browser. Run `npm run test:tags` to verify the generated listings.
 
@@ -66,8 +67,9 @@ while blocking external requests. The required PR validation runs this test.
 From a clean reviewed commit, `npm run deploy:site:dev` validates, creates an
 immutable archive under ignored `outputs/site-releases/<commit>/`, uploads to the
 verified development bucket, invalidates CloudFront, and runs Playwright against
-dev. It preserves private pages and performs no bucket deletions. It verifies
-uploaded checksums and records the artifact hash and dev result. Failed attempts
+dev. It preserves private pages and removes retired routes only within the
+generated `tags/` prefix of the versioned bucket. It verifies uploaded checksums
+and records the artifact hash and dev result. Failed attempts
 remove their unverified artifact directory; successful artifacts remain for review.
 Production promotion builds once on a clean default-branch commit with Hugo
 0.163.2 using `npm run deploy:site:dev -- --production-artifact`. This mode

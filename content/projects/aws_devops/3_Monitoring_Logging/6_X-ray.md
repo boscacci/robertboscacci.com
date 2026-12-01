@@ -8,8 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "🩻"
 tags:
   - AWS
-  - X-Ray
-  - Observability
+  - DevOps
+  - Automation
 ---
 
 ## What is it?

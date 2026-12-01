@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "General notes on elastic beanstalk"
 tags:
   - AWS
-  - Elastic Beanstalk
-  - Deployment
-  - CloudFormation
+  - DevOps
+  - Product and Web Development
 ---
 
 ## Why Beanstalk?

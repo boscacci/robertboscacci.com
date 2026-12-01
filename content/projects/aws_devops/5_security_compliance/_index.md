@@ -10,8 +10,6 @@ pass the aws devops professional certification by sharing his notes here."
 summary: "Policies, Trusted Advisor, Macie, etc."
 tags:
   - AWS
-  - Cloud Security
-  - Compliance
-  - Cloud Governance
-  - Identity and Access Management
+  - DevOps
+  - Security and Privacy
 ---

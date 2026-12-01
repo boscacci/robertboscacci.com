@@ -9,8 +9,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "The config file for codedeploy"
 tags:
   - AWS
-  - CodeDeploy
-  - Deployment
+  - DevOps
   - Automation
 ---
 ## How to run custom actions during deploy?

@@ -11,6 +11,5 @@ summary: "Software Development Life Cycle Automation"
 tags:
   - AWS
   - DevOps
-  - CI and CD
   - Automation
 ---

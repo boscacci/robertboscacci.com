@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Sauron"
 tags:
   - AWS
-  - Control Tower
-  - Multi-Account AWS
-  - Cloud Governance
+  - DevOps
+  - Automation
 ---
 
 # What's Control Tower?

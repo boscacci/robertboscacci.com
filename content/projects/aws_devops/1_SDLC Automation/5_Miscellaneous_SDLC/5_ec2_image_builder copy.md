@@ -9,8 +9,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 Summary: "Automates ec2 Builds"
 tags:
   - AWS
-  - EC2
-  - Build Artifacts
+  - DevOps
   - Automation
 ---
 

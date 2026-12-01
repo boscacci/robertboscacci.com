@@ -17,10 +17,9 @@ keywords:
  - Privacy and AI
  - Surveillance
 tags:
-  - Computer Vision
-  - Machine Learning
-  - AI Ethics
-  - Privacy
+  - Writing
+  - AI and Computer Vision
+  - Security and Privacy
 ---
 How does the human experience change, now that computers can "see"?
 

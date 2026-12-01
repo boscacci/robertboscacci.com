@@ -20,9 +20,8 @@ keywords:
 tags:
   - AWS
   - DevOps
-  - AWS Certification
-  - CI and CD
-  - Infrastructure as Code
+  - Automation
+  - Writing
 ---
 ☁️ 🚀 📚 AWS DevOps Professional Certification study guide 👨‍💻 🔧 ⚙️
 

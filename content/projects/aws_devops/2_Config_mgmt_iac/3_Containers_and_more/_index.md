@@ -8,7 +8,6 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "ECS, Fargate, opsworks, CDK, AppConfig...etc"
 tags:
   - AWS
-  - Containers
-  - Infrastructure as Code
-  - Configuration Management
+  - DevOps
+  - Automation
 ---

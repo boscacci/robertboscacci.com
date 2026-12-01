@@ -20,9 +20,8 @@ keywords:
  - Bootstrapping
 tags:
   - Entrepreneurship
-  - Customer Support
-  - Documentation
-  - Reading Notes
+  - Writing
+  - Automation
 ---
 
 ## Any other notes?

@@ -9,9 +9,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 Summary: "What is it?"
 tags:
   - AWS
-  - CodeArtifact
-  - Build Artifacts
-  - CI and CD
+  - DevOps
+  - Automation
 ---
 
 ## What's CodeArtifact?

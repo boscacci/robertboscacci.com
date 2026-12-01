@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Chef, puppet on AWS"
 tags:
   - AWS
-  - OpsWorks
-  - Configuration Management
-  - Deployment
+  - DevOps
+  - Automation
 ---
 
 # What is OpsWorks?

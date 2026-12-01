@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "They're always adding more"
 tags:
   - AWS
-  - CloudFormation
-  - Lambda
-  - Infrastructure as Code
+  - DevOps
+  - Automation
 ---
 ## What are these?
 - It's like throwing Lambdas into CloudFormation

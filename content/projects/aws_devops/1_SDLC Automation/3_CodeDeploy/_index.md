@@ -8,7 +8,6 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "It can deploy various things to various places"
 tags:
   - AWS
-  - CodeDeploy
-  - CI and CD
-  - Deployment
+  - DevOps
+  - Automation
 ---

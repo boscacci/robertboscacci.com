@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Knobs and Dials for Beanstalk"
 tags:
   - AWS
-  - Elastic Beanstalk
-  - Configuration Management
-  - Deployment
+  - DevOps
+  - Product and Web Development
 ---
 
 # How to config EB env?

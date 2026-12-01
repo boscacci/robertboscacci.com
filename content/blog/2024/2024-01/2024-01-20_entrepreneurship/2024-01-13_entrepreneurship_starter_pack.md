@@ -21,9 +21,8 @@ keywords:
  - Bootstrapping
 tags:
   - Entrepreneurship
-  - Bootstrapping
-  - Product Development
-  - Reading Notes
+  - Writing
+  - Product and Web Development
 ---
 
 ### Lessons on Entrepreneurship

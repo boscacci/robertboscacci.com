@@ -19,11 +19,9 @@ keywords:
  - Genetics
  - Privacy
 tags:
-  - Genetics
-  - Web Mapping
-  - Data Visualization
-  - Web Development
+  - Product and Web Development
   - Data Engineering
+  - Security and Privacy
 ---
 
 <!-- HANDWRITTEN INTRO START -->

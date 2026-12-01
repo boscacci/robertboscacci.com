@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "SQL-like Database + Bean"
 tags:
   - AWS
-  - Lambda
-  - Serverless
-  - Event-Driven Architecture
+  - DevOps
+  - Automation
 ---
 
 ## What's Lambda?

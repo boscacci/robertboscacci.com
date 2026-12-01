@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "How do we roll out updates?"
 tags:
   - AWS
-  - CloudFormation
-  - Infrastructure as Code
-  - Deployment
+  - DevOps
+  - Automation
 ---
 ## How does one update a CF stack?
 (Say we need to size up our ec2 instance)

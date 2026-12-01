@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Whale plus beanstalk"
 tags:
   - AWS
-  - Elastic Beanstalk
-  - Containers
-  - Docker
+  - DevOps
+  - Product and Web Development
 ---
 
 ## Docker is one of the options in EB! 

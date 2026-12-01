@@ -18,7 +18,6 @@ keywords:
 tags:
   - AWS
   - DevOps
-  - CI and CD
   - Automation
 ---
 

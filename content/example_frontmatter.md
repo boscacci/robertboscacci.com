@@ -16,9 +16,9 @@ keywords:
  - Bootstrapping
 weight: 0
 tags:
-  - Hugo
-  - Documentation
-  - Web Development
+  - Writing
+  - Product and Web Development
+  - DevOps
 ---
 
 **Blog Post File Structure:**  

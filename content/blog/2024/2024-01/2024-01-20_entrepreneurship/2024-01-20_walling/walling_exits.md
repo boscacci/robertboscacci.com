@@ -20,9 +20,8 @@ keywords:
  - Bootstrapping
 tags:
   - Entrepreneurship
-  - Bootstrapping
+  - Writing
   - Automation
-  - Reading Notes
 ---
 
 ## Grow it or Start Over?

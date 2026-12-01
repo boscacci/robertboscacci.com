@@ -8,8 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "📈"
 tags:
   - AWS
-  - QuickSight
-  - Data Visualization
+  - DevOps
+  - Data Engineering
 ---
 
 # What is QuickSight?

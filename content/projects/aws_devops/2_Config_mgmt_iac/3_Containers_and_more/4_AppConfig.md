@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Not CodeDeploy"
 tags:
   - AWS
-  - AppConfig
-  - Configuration Management
-  - Deployment
+  - DevOps
+  - Product and Web Development
 ---
 
 # What's AppConfig?

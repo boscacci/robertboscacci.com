@@ -17,11 +17,10 @@ keywords:
  - Freelance
  - Full-time
 tags:
-  - Portfolio
   - Data Engineering
-  - Computer Vision
+  - AI and Computer Vision
   - Automation
-  - DevOps
+  - Product and Web Development
 ---
 
 Selected projects and technical notes, mostly from the overlap between data engineering, computer vision, film workflows, and practical automation.

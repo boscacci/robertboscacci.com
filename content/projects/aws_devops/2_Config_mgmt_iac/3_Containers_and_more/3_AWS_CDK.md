@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "CloudFormation but in hi-level langs"
 tags:
   - AWS
-  - AWS CDK
-  - CloudFormation
-  - Infrastructure as Code
+  - DevOps
+  - Automation
 ---
 
 # What's the CDK?

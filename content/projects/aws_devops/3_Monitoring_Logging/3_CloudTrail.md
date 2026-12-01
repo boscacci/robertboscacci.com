@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Audit logs"
 tags:
   - AWS
-  - CloudTrail
-  - Logging
-  - Auditing
+  - DevOps
+  - Security and Privacy
 ---
 
 ## What is it?

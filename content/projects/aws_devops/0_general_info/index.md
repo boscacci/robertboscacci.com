@@ -18,7 +18,8 @@ keywords:
 tags:
   - AWS
   - DevOps
-  - AWS Certification
+  - Automation
+  - Writing
 ---
 
 This is study material for the [AWS DevOps Professional Exam](https://aws.amazon.com/certification/certified-devops-engineer-professional/), version DOP-C02.

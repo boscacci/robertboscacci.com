@@ -8,7 +8,6 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "In CF, CodeDeploy"
 tags:
   - AWS
-  - Rollbacks
-  - Deployment
-  - Incident Response
+  - DevOps
+  - Automation
 ---

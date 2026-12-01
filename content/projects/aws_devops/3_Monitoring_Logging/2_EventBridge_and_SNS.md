@@ -8,10 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "How do we chain them together?"
 tags:
   - AWS
-  - EventBridge
-  - SNS
-  - Event-Driven Architecture
-  - Notifications
+  - DevOps
+  - Automation
 ---
 
 ## How to do SNS + eventBridge for auto-scaling?

@@ -8,7 +8,6 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Pipelines for code"
 tags:
   - AWS
-  - CodePipeline
-  - CI and CD
-  - Deployment
+  - DevOps
+  - Automation
 ---

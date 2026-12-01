@@ -9,9 +9,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 Summary: "Ways to skin a cat"
 tags:
   - AWS
-  - Deployment
-  - Automated Testing
-  - CI and CD
+  - DevOps
+  - Automation
 ---
 # Ways to Deploy
 

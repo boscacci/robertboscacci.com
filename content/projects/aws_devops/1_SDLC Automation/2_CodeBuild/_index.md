@@ -8,7 +8,6 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "It compiles code and drops artifacts into S3"
 tags:
   - AWS
-  - CodeBuild
-  - CI and CD
+  - DevOps
   - Automation
 ---

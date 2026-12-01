@@ -35,6 +35,7 @@ try {
   if (!aliases.includes('dev.robertboscacci.com')) throw Error('wrong_distribution');
   const tags = JSON.parse(run('aws', ['s3api', 'get-bucket-tagging', '--bucket', bucket])).TagSet;
   if (!tags.some(tag => tag.Key === 'Environment' && tag.Value === 'development')) throw Error('wrong_bucket');
+  if (run('aws', ['s3api', 'get-bucket-versioning', '--bucket', bucket, '--query', 'Status', '--output', 'text']) !== 'Enabled') throw Error('dev_bucket_versioning_required');
   for (const args of [['test'], ['run', 'test:hub'], ['run', 'test:analytics'], ['run', 'test:tags'], ['run', 'test:release'], ['audit', '--audit-level=high']]) run('npm', args);
   const commit = run('git', ['rev-parse', 'HEAD']);
   const candidate = join('outputs/site-releases', commit + (productionArtifact ? '-production' : ''));
@@ -55,11 +56,15 @@ try {
   run('tar', ['-czf', archive, '-C', site, '.']);
   const sha256 = createHash('sha256').update(await readFile(archive)).digest('hex');
   run('aws', ['s3', 'sync', site, `s3://${bucket}/`, '--region', region,
-    '--exclude', 'private/*', '--cache-control', 'public,max-age=300', '--metadata', `commit=${commit},artifact=${sha256}`]);
+    '--exclude', 'private/*', '--exclude', 'tags/*', '--cache-control', 'public,max-age=300', '--metadata', `commit=${commit},artifact=${sha256}`]);
+  // Tag routes are generated together. Remove retired routes only inside this versioned prefix.
+  run('aws', ['s3', 'sync', join(site, 'tags'), `s3://${bucket}/tags/`, '--region', region,
+    '--delete', '--cache-control', 'public,max-age=300', '--metadata', `commit=${commit},artifact=${sha256}`]);
   // Verify every delivered byte via S3, without logging page contents.
   const downloaded = join(temporary, 'downloaded');
   run('aws', ['s3', 'sync', `s3://${bucket}/`, downloaded, '--region', region, '--exclude', 'private/*']);
   await verifyFiles(site, downloaded);
+  await verifyFiles(join(downloaded, 'tags'), join(site, 'tags'));
   run('aws', ['cloudfront', 'create-invalidation', '--distribution-id', distribution, '--paths', '/*']);
   const expected = createHash('sha256').update(await readFile(join(site, 'index.html'))).digest('hex');
   let matched = false;

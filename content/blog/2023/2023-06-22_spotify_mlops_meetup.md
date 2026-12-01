@@ -17,10 +17,9 @@ keywords:
  - Engineering
  - MLOps
 tags:
-  - Machine Learning
-  - MLOps
+  - AI and Computer Vision
   - Data Engineering
-  - New York City
+  - DevOps
 ---
 
 <link rel="stylesheet" href="/css/custom.css">

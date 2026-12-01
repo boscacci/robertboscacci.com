@@ -17,7 +17,7 @@ keywords:
  - Freelance
  - Full-time
 tags:
-  - Backpacking
+  - Writing
+  - Outdoors
   - Entrepreneurship
-  - MLOps
 ---

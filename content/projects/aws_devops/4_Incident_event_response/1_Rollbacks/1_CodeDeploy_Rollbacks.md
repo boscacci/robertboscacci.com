@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: " "
 tags:
   - AWS
-  - CodeDeploy
-  - Rollbacks
-  - Deployment
+  - DevOps
+  - Automation
 ---
 
 ## Automatic rollbacks can be configured for CD

@@ -8,10 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Talk the jargon"
 tags:
   - AWS
-  - Infrastructure as Code
-  - CloudFormation
-  - Deployment
-  - Configuration Management
+  - DevOps
+  - Automation
 ---
 ## How can we combine CloudFormation and Beanstalk?
 - CF has a beanstalk resource type.

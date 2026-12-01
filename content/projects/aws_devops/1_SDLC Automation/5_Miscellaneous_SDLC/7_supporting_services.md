@@ -9,9 +9,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 Summary: "Loose ends for SDLC"
 tags:
   - AWS
-  - CI and CD
+  - DevOps
   - Automation
-  - Build Artifacts
 ---
 
 ## AWS App Runner

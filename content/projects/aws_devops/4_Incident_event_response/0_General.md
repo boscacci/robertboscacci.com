@@ -8,8 +8,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "General notes on incident response"
 tags:
   - AWS
-  - Incident Response
-  - Event-Driven Architecture
+  - DevOps
   - Automation
 ---
 ## What's in here?

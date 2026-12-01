@@ -9,9 +9,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "How do we get a revision deployed?"
 tags:
   - AWS
-  - CodeDeploy
-  - Deployment
-  - Build Artifacts
+  - DevOps
+  - Automation
 ---
 ## What's a "revision" again?
 * Deployable content, probably in S3

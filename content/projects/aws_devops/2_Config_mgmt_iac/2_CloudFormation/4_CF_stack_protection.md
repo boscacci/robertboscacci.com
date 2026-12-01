@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "How do we keep prod from being fragile?"
 tags:
   - AWS
-  - CloudFormation
-  - Infrastructure as Code
-  - Cloud Security
+  - DevOps
+  - Security and Privacy
 ---
 ## How do we prevent accidental stack deletion/updates?
 1. Termination protection

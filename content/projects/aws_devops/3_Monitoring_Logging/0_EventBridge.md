@@ -8,10 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "A peek at EventBridge (formerly CloudWatch Events)"
 tags:
   - AWS
-  - EventBridge
-  - CloudWatch
-  - Event-Driven Architecture
-  - Observability
+  - DevOps
+  - Automation
 ---
 
 ## What is it?

@@ -10,10 +10,8 @@ Description: "Robert Boscacci is a devops engineer. He wants to help you \
 summary: "What it do?"
 tags:
   - AWS
-  - GuardDuty
-  - Threat Detection
-  - Cloud Security
-  - Incident Response
+  - DevOps
+  - Security and Privacy
 ---
 
 ## What's GuardDuty?

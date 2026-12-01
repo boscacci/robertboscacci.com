@@ -8,7 +8,6 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "It's Git on AWS"
 tags:
   - AWS
-  - CodeCommit
-  - Version Control
-  - CI and CD
+  - DevOps
+  - Automation
 ---

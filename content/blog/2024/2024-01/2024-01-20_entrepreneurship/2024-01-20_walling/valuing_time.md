@@ -20,9 +20,8 @@ keywords:
  - Bootstrapping
 tags:
   - Entrepreneurship
-  - Productivity
-  - Outsourcing
-  - Reading Notes
+  - Writing
+  - Automation
 ---
 
 ## What's your most precious resource, as a founder?

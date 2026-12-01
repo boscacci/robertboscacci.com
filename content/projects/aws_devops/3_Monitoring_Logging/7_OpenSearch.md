@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "🔎"
 tags:
   - AWS
-  - OpenSearch
-  - Logging
-  - Data Analysis
+  - DevOps
+  - Data Engineering
 ---
 
 # What is this?

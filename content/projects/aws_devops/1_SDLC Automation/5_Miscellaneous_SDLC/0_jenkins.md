@@ -9,8 +9,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 Summary: "Jenkins bby"
 tags:
   - AWS
-  - Jenkins
-  - CI and CD
+  - DevOps
   - Automation
 ---
 

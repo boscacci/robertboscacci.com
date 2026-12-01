@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "How to deploy"
 tags:
   - AWS
-  - Elastic Beanstalk
-  - Deployment
-  - High Availability
+  - DevOps
+  - Product and Web Development
 ---
 
 # What Environment Types Exist?
