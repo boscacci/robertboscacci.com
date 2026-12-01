@@ -21,9 +21,8 @@ keywords:
  - Bootstrapping
 tags:
   - Entrepreneurship
-  - Market Research
-  - Product Development
-  - Reading Notes
+  - Writing
+  - Product and Web Development
 ---
 
 ## What's the biggest startup pitfall?

@@ -8,10 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "AWS Config"
 tags:
   - AWS
-  - AWS Config
-  - Configuration Management
-  - Compliance
-  - Auditing
+  - DevOps
+  - Security and Privacy
 ---
 
 ## What is AWS Config?

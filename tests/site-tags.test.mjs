@@ -23,6 +23,7 @@ test('the Tags menu and topic pages make every public post discoverable without 
     assert.ok(linkPaths(home.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)[0]).includes('/tags/'), 'The main menu links to Tags');
 
     const topics = (await readdir(join(output, 'tags'), { withFileTypes: true })).filter(entry => entry.isDirectory());
+    assert.ok(topics.length >= 8 && topics.length <= 12, `Expected 8–12 public topics, found ${topics.length}`);
     const directory = await read('tags/index.html');
     const directoryLinks = new Set(linkPaths(directory));
     const pathsByTopic = new Map();
@@ -40,10 +41,10 @@ test('the Tags menu and topic pages make every public post discoverable without 
       assert.ok(pages.size, `${topicPath} has at least one post or page`);
       pathsByTopic.set(topicPath, pages);
     }
-    assert.ok(pathsByTopic.get('/tags/backpacking/')?.has('/blog/2025/rainier-backpacking/'));
-    assert.ok(pathsByTopic.get('/tags/computer-vision/')?.has('/book/'));
-    assert.ok(pathsByTopic.get('/tags/computer-vision/')?.has('/projects/film_slate_detector/'));
-    assert.ok(linkPaths(await read('projects/film_slate_detector/index.html')).includes('/tags/computer-vision/'));
+    assert.ok(pathsByTopic.get('/tags/outdoors/')?.has('/blog/2025/rainier-backpacking/'));
+    assert.ok(pathsByTopic.get('/tags/ai-and-computer-vision/')?.has('/book/'));
+    assert.ok(pathsByTopic.get('/tags/ai-and-computer-vision/')?.has('/projects/film_slate_detector/'));
+    assert.ok(linkPaths(await read('projects/film_slate_detector/index.html')).includes('/tags/ai-and-computer-vision/'));
 
     const sitemap = await read('sitemap.xml');
     const publicPages = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]

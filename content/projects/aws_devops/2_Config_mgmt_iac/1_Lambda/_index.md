@@ -8,7 +8,6 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Functions as a service"
 tags:
   - AWS
-  - Lambda
-  - Serverless
-  - Event-Driven Architecture
+  - DevOps
+  - Automation
 ---

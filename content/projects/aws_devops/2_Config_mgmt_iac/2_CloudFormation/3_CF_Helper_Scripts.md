@@ -8,8 +8,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "CFN-init, signal, hup, get-metadata"
 tags:
   - AWS
-  - CloudFormation
-  - EC2
+  - DevOps
   - Automation
 ---
 ## What are CF helper scripts?

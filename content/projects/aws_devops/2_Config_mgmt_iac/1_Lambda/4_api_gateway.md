@@ -8,8 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "What's this?"
 tags:
   - AWS
-  - API Gateway
-  - Serverless
+  - DevOps
+  - Product and Web Development
 ---
 
 ## What is API Gateway?

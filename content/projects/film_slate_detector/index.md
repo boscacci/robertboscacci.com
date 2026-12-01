@@ -17,10 +17,10 @@ keywords:
  - Film slate
  - Object detection
 tags:
-  - Computer Vision
-  - Object Detection
-  - Machine Learning
-  - Filmmaking
+  - AI and Computer Vision
+  - Photography
+  - Automation
+  - AWS
 ---
 
 🎬 🎥 💻 A computer vision (object detection) pet project 👨‍💻 🍿 🎤

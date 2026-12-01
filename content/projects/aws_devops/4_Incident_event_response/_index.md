@@ -10,7 +10,7 @@ pass the aws devops professional certification by sharing his notes here."
 summary: "Troubleshooting, rollback, GuardDuty, Inspector..."
 tags:
   - AWS
-  - Incident Response
-  - Cloud Security
+  - DevOps
+  - Security and Privacy
   - Automation
 ---

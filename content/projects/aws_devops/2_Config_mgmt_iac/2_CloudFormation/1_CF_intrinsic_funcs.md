@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "What are they?"
 tags:
   - AWS
-  - CloudFormation
-  - Infrastructure as Code
-  - Configuration Management
+  - DevOps
+  - Automation
 ---
 ## Ref
 - Returns the value of the specified parameter or resource

@@ -17,11 +17,9 @@ keywords:
   - Outdoor Adventure
   - Camping
 tags:
-  - Backpacking
-  - Hiking
-  - Olympic National Park
-  - Washington
-  - Outdoor Adventure
+  - Outdoors
+  - Photography
+  - Writing
 ---
 
 {{< lead >}}

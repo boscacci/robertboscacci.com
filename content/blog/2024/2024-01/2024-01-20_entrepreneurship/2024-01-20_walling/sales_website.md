@@ -19,9 +19,8 @@ keywords:
  - Bootstrapping
 tags:
   - Entrepreneurship
-  - Marketing
-  - Web Design
-  - Reading Notes
+  - Writing
+  - Product and Web Development
 ---
 
 ## What's it meant to accomplish?

@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: " "
 tags:
   - AWS
-  - CloudFormation
-  - Rollbacks
-  - Incident Response
+  - DevOps
+  - Automation
 ---
 # Why do Stacks Fail?
 - Insufficient permissions (IAM error)

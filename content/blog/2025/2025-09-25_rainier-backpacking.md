@@ -17,11 +17,9 @@ keywords:
   - Outdoor Adventure
   - Camping
 tags:
-  - Backpacking
-  - Hiking
-  - Mount Rainier
-  - Washington
-  - Outdoor Adventure
+  - Outdoors
+  - Photography
+  - Writing
 ---
 
 {{< lead >}}

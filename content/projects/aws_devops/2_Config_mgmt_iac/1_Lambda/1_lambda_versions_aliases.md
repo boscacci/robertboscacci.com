@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "What are they?"
 tags:
   - AWS
-  - Lambda
-  - Serverless
-  - Deployment
+  - DevOps
+  - Automation
 ---
 
 ## How do versions and aliases work?

@@ -8,10 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "What happens wen audit?"
 tags:
   - AWS
-  - Auditing
-  - CloudTrail
-  - AWS Config
-  - Compliance
+  - DevOps
+  - Security and Privacy
 ---
 
 ## Which services do we think of?

@@ -8,10 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Serverless docker stuff on AWS"
 tags:
   - AWS
-  - Fargate
-  - ECS
-  - Containers
-  - Serverless
+  - DevOps
+  - Automation
 ---
 
 # What's Fargate?

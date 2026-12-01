@@ -10,8 +10,6 @@ pass the aws devops professional certification by sharing his notes here."
 summary: "EventBridge, CloudWatch, Kinesis, SNS, X-ray"
 tags:
   - AWS
-  - Observability
-  - CloudWatch
-  - Logging
-  - Event-Driven Architecture
+  - DevOps
+  - Automation
 ---

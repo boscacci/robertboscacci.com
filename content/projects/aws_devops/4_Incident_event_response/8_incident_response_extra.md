@@ -10,9 +10,8 @@ Description: "Robert Boscacci is a devops engineer. He wants to help you \
 summary: "Etcetera"
 tags:
   - AWS
-  - Incident Response
-  - S3
-  - Event-Driven Architecture
+  - DevOps
+  - Automation
 ---
 
 ## Destinations for S3 bucket events?

@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "What's the difference?"
 tags:
   - AWS
-  - CloudWatch
-  - Logging
-  - Observability
+  - DevOps
+  - Automation
 ---
 
 ## What are Metrics

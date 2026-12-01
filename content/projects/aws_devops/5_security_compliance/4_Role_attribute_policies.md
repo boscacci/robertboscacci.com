@@ -8,8 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Role/Attribute Policies"
 tags:
   - AWS
-  - Identity and Access Management
-  - Cloud Security
+  - DevOps
+  - Security and Privacy
 ---
 
 ## Drawbacks to role-based?

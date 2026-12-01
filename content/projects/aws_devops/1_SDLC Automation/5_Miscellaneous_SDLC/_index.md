@@ -9,6 +9,5 @@ summary: "Jenkins, testing, scenarios, automation"
 tags:
   - AWS
   - DevOps
-  - CI and CD
   - Automation
 ---

@@ -8,8 +8,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Streaming Data"
 tags:
   - AWS
-  - Kinesis
-  - Data Streaming
+  - DevOps
   - Data Engineering
 ---
 

@@ -8,7 +8,6 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Like terraform, but AWS native"
 tags:
   - AWS
-  - CloudFormation
-  - Infrastructure as Code
-  - Deployment
+  - DevOps
+  - Automation
 ---

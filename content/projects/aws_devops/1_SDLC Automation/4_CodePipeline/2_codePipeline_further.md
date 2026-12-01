@@ -9,8 +9,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "CodePipeline w/ eventbridge, edge cases"
 tags:
   - AWS
-  - CodePipeline
-  - CI and CD
+  - DevOps
   - Automation
 ---
 

@@ -8,9 +8,9 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "SQL-like Database + Bean"
 tags:
   - AWS
-  - Elastic Beanstalk
-  - RDS
-  - Deployment
+  - DevOps
+  - Data Engineering
+  - Product and Web Development
 ---
 
 ## Why not use packaged RDS in EB env?

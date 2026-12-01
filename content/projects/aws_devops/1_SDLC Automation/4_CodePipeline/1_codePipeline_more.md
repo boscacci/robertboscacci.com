@@ -9,9 +9,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "CodePipeline rationale"
 tags:
   - AWS
-  - CodePipeline
-  - CI and CD
-  - Build Artifacts
+  - DevOps
+  - Automation
 ---
 
 ## What can we do with pipeline once it's created?

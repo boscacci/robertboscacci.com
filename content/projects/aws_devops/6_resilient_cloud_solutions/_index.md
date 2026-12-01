@@ -10,7 +10,6 @@ pass the aws devops professional certification by sharing his notes here."
 summary: "Auto-scaling, multi-az, DynamoDB, HA"
 tags:
   - AWS
-  - Cloud Architecture
-  - High Availability
-  - Auto Scaling
+  - DevOps
+  - Automation
 ---

@@ -18,9 +18,8 @@ keywords:
  - Bootstrapping
 tags:
   - Entrepreneurship
-  - Product Launch
-  - Marketing
-  - Reading Notes
+  - Writing
+  - Product and Web Development
 ---
 
 ## What's the A-to-Z from zero to launch?

@@ -9,8 +9,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 Summary: "Wizardry!"
 tags:
   - AWS
-  - DevSecOps
-  - CI and CD
+  - DevOps
+  - Security and Privacy
 ---
 
 ## What's CodeGuru?

@@ -10,7 +10,6 @@ Summary: "Talk the talk"
 tags:
   - AWS
   - DevOps
-  - CI and CD
   - Automation
 ---
 

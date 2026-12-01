@@ -21,10 +21,9 @@ keywords:
  - Python
  - Flask
 tags:
-  - Bluesky
-  - Generative AI
-  - Computer Vision
+  - AI and Computer Vision
   - Automation
+  - Product and Web Development
 ---
 
 🤖 🧠 💻 A multi-modal AI bot for Bluesky social media 👨‍💻 🚴‍♂️ 🏙️

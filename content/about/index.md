@@ -2,11 +2,11 @@
 title: "About Me"
 toc: false
 date: "2022-11-27"
-lastmod: 2026-05-28T00:00:00-07:00
+lastmod: 2026-12-01T00:00:00-08:00
 showReadingTime: false
 draft: false
 weight: 100
-description: "Robert Boscacci is a Seattle data engineer, author, and former film colorist building mission-driven mobility tech at SilverRide." # Keep to 150-160 chars
+description: "Robert Boscacci is a Seattle data engineer and former film colorist who builds mobility technology and uses AI coding tools to solve problems he knows firsthand."
 keywords:
  - Robert Boscacci
  - Data science
@@ -20,50 +20,31 @@ keywords:
  - Azure
 tags:
   - Data Engineering
+  - AI and Computer Vision
   - DevOps
-  - Consulting
-  - Portfolio
+  - Automation
 ---
-I'm a Seattle-based data engineer, husband, [author](/book), and former [film colorist / dailies technician](https://www.imdb.com/name/nm4574526/).
+I'm a Seattle-based data engineer, [author](/book/), and former [film colorist and dailies technician](https://www.imdb.com/name/nm4574526/). I work with [SilverRide](https://silverride.com/), building technology that helps older adults and people who need extra assistance get where they need to go.
 
-I currently work with [SilverRide](https://silverride.com/) to build mission-driven mobility technology for older adults and people who need extra assistance getting where they need to go. In my spare time I enjoy strumming the guitar, cooking for my wife and friends, and playing with my cats.
+I use coding agents like Codex to try ideas faster. The interesting work starts with knowing a job well enough to spot where people get stuck. Then I get specific about what should happen, what can go wrong, and how I'll tell if the result helps.
 
-Lately, I've built heaps of automated solutions on **Azure** and **AWS** with agentic coding tools like OpenAI's Codex. I get excited about image analysis and visual question answering tasks.
+## A few things I've built
 
-[_The Spring of Sight_](/book) (2022) is my debut nonfiction book. It's about the ongoing renaissance in __Computer Vision__ and its big implications for society.
+- **A film slate detector.** I spent hours in a dark room in SoHo scrubbing footage for the clap that lets you sync picture and sound. Years later I labeled a few hundred images and fine-tuned a model to find slates. To actually save a dailies technician time, I'd still need to catch the exact frame the sticks close. [Film Slate Detector](/projects/film_slate_detector/)
+- **A marine radio monitor for Elliott Bay.** I used Codex to help get from a Raspberry Pi and a radio receiver to a site with live audio and searchable clips. Whisper can get a lot of the words right and still miss the vessel name you're looking for. Reviewing those mistakes gives me examples to use in fine-tuning. [Elliott Bay VHF Monitor](/projects/elliott-bay-vhf/)
+- **A Bluesky bot I shut down.** GPT-4o could look at a photo and write a convincing reply. People found the replies annoying, and they had a point. I turned it off. [Bluesky bot write-up](/projects/bluesky-bot/)
 
-## Selected Highlights
+## How I work
 
-- [AWS Certified Data Engineer](https://www.credly.com/badges/7afe970a-4997-459d-92ab-ae0e86ae48c6) in 2025.
-- [IMDb credits](https://www.imdb.com/name/nm4574526/) across editorial, camera/electrical, cinematography, editing, visual effects, and sound roles.
-- Author of [_The Spring of Sight_](/book), a nonfiction computer-vision book published by New Degree Press and sold through major book retailers.
+I build data pipelines and event-driven services with Python and SQL on Azure and AWS. When I hand a change to an agent, I describe the behavior I want and give it examples I can check. Before I ship, I want tests for the cases I know can break, logs that tell me what happened, and a way to roll back. I like being able to trace a number on a screen back to where it came from.
+
+I've worked in software since 2019, including as Data Science Lead at [Butter Works](https://butter.works) and Senior Data Mining Engineer at [Angi](https://www.angi.com/aboutus.htm). I earned my AWS Data Engineer certification in 2025. I also wrote [_The Spring of Sight_](/book/), a nonfiction book about what happens when computers can see. [Career history on LinkedIn](https://www.linkedin.com/in/rboscacci/)
 
 {{< button href="https://www.credly.com/badges/7afe970a-4997-459d-92ab-ae0e86ae48c6" target="_blank" >}}View AWS credential{{< /button >}}
 
 ## Book a Meeting
 
 {{< button href="https://calendly.com/cinemarob1/25-minute-meeting" target="_blank" >}}Book a 25-minute meeting{{< /button >}}
-
-## Career Overview
-
-- See my [career history on LinkedIn](https://www.linkedin.com/in/rboscacci/)
-
-### Data Engineering & Technical Skills
-
-- Data engineer specializing in:
-  - Computer vision
-  - AWS
-  - Azure
-  - Event-driven architectures
-  - Python, SQL, automation, OpenTofu, Docker, and cloud data pipelines
-- Coding professionally since 2019 in roles such as:
-  - "Data Science Lead" at [Butter Works](https://butter.works)
-  - "Sr. Data Mining Engineer" at [Angi](https://www.angi.com/aboutus.htm)
-- Fan of:
-  - Tidy software development lifecycles; test-driven development
-  - Infrastructure-as-code and container orchestration
-  - Challenging but healthy work environments
-- Enjoys building custom datasets for fine-tuning [vision models](https://huggingface.co/spaces/cinemarob1/Film-slate-or-nah)
 
 ## Former Career in Cinema
 
@@ -75,6 +56,7 @@ Lately, I've built heaps of automated solutions on **Azure** and **AWS** with ag
 
 ## Trivia
 
+- I like strumming the guitar, cooking for my wife and friends, and playing with my cats.
 - [The 2018 New York Times piece](https://www.nytimes.com/2018/09/03/realestate/a-couch-surfer-lands-his-perfect-apartment.html) on my move from the SFBay to NYC
 - Eating a flaming muffin in [a semi-popular music video from 2011](https://youtu.be/5dE-7-kBxXw?t=135)
 - [Walking clear across](https://magazine.scu.edu/magazines/spring-2013/walk-across-california/) the state of California as part of a university class

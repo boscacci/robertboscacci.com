@@ -10,8 +10,8 @@ Description: "Robert Boscacci is a devops engineer. He wants to help you \
 summary: "Which services? How to use?"
 tags:
   - AWS
-  - CodeDeploy
-  - Deployment
+  - DevOps
+  - Automation
 ---
 
 ## Where to start when a CodeDeploy deployment fails?

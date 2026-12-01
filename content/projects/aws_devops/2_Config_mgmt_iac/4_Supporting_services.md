@@ -8,9 +8,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Config / IaC Etcetera"
 tags:
   - AWS
-  - Serverless
-  - Containers
-  - Deployment
+  - DevOps
   - Automation
 ---
 # Serverless Application Repository

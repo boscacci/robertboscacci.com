@@ -8,10 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Firewall"
 tags:
   - AWS
-  - Cloud Security
-  - Network Security
-  - Privacy
-  - Cloud Governance
+  - DevOps
+  - Security and Privacy
 ---
 
 ## What's network firewall (for)?

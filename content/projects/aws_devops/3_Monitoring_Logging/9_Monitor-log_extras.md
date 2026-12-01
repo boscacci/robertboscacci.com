@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "👽😵"
 tags:
   - AWS
-  - Observability
-  - Cloud Governance
-  - Cost Optimization
+  - DevOps
+  - Automation
 ---
 
 # 1. AWS Compute Optimizer

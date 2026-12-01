@@ -10,9 +10,8 @@ Description: "Robert Boscacci is a devops engineer. He wants to help you \
 summary: "Which services? How to use?"
 tags:
   - AWS
-  - Cloud Security
-  - Threat Detection
-  - Incident Response
+  - DevOps
+  - Security and Privacy
 ---
 
 ## Automatable Security Services?

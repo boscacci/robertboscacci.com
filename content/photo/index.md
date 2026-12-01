@@ -12,9 +12,8 @@ keywords:
  - Travel photography
 tags:
   - Photography
-  - Astrophotography
-  - Landscape Photography
-  - Travel
+  - Outdoors
+  - Writing
 ---
 
 When I look back at the dozens of thousands of photos I've shot and

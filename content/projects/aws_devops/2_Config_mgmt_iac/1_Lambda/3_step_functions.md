@@ -8,8 +8,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Multi-step lambda workflows"
 tags:
   - AWS
-  - Step Functions
-  - Serverless
+  - DevOps
   - Automation
 ---
 

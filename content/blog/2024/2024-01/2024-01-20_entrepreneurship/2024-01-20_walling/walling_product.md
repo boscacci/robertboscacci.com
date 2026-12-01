@@ -18,10 +18,8 @@ keywords:
  - Software Product
 tags:
   - Entrepreneurship
-  - Product Development
-  - Pricing
-  - Outsourcing
-  - Reading Notes
+  - Writing
+  - Product and Web Development
 ---
 
 ## How much energy should you pour into it?

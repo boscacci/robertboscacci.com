@@ -19,9 +19,8 @@ keywords:
  - Motivation
 tags:
   - Entrepreneurship
-  - Bootstrapping
-  - Productivity
-  - Reading Notes
+  - Writing
+  - Product and Web Development
 ---
 
 ## How do you build the resolve to actually start up?

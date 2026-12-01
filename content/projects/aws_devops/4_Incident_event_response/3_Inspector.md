@@ -10,8 +10,8 @@ Description: "Robert Boscacci is a devops engineer. He wants to help you \
 summary: "It inspects what?"
 tags:
   - AWS
-  - Inspector
-  - Cloud Security
+  - DevOps
+  - Security and Privacy
   - Automation
 ---
 

@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Overview"
 tags:
   - AWS
-  - CloudFormation
-  - Infrastructure as Code
-  - Deployment
+  - DevOps
+  - Automation
 ---
 
 # What is CF?

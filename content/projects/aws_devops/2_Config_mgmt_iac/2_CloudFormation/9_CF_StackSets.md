@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Stack sets?"
 tags:
   - AWS
-  - CloudFormation
-  - Multi-Account AWS
-  - Infrastructure as Code
+  - DevOps
+  - Automation
 ---
 # What are StackSets?
 - C/R/U/D stacks across multiple accounts/regions in a single operation

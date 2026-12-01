@@ -10,9 +10,8 @@ Description: "Robert Boscacci is a devops engineer. He wants to help you \
 summary: "How's it event response?"
 tags:
   - AWS
-  - Kinesis
-  - Data Streaming
-  - Event-Driven Architecture
+  - DevOps
+  - Data Engineering
   - Automation
 ---
 

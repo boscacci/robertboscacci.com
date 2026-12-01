@@ -20,9 +20,8 @@ keywords:
  - Bootstrapping
 tags:
   - Entrepreneurship
-  - Marketing
-  - Product Launch
-  - Reading Notes
+  - Writing
+  - Product and Web Development
 ---
 
 ## Ok, so marketing is crucial. How's it done economically?

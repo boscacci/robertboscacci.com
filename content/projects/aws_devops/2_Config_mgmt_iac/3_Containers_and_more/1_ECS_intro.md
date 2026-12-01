@@ -8,9 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "Docker containers on AWS"
 tags:
   - AWS
-  - ECS
-  - Containers
-  - Deployment
+  - DevOps
+  - Automation
 ---
 
 # First, what is ECR?

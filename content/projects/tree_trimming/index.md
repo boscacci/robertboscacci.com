@@ -19,9 +19,9 @@ keywords:
  - New York City
  - Consulting
 tags:
-  - Data Analysis
-  - Data Visualization
-  - Consulting
+  - Entrepreneurship
+  - Data Engineering
+  - Automation
 ---
 
 🏡🌳🌴🌲🌴🌳🏡

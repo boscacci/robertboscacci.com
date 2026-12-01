@@ -9,9 +9,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 Summary: "Automation Scenarios"
 tags:
   - AWS
+  - DevOps
   - Automation
-  - CI and CD
-  - Deployment
 ---
 
 ## How to approach scenario questions:

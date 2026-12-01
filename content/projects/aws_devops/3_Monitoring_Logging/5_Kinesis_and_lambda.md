@@ -8,9 +8,7 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "How do they interact?"
 tags:
   - AWS
-  - Kinesis
-  - Lambda
-  - Data Streaming
+  - DevOps
   - Data Engineering
 ---
 

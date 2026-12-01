@@ -8,10 +8,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 summary: "What's that?"
 tags:
   - AWS
-  - Lambda
-  - Serverless
-  - Infrastructure as Code
-  - CloudFormation
+  - DevOps
+  - Automation
 ---
 
 ## What is SAM?

@@ -9,9 +9,8 @@ pass the aws devops professional certification by sharing his notes here." # Kee
 Summary: "How to debug them"
 tags:
   - AWS
-  - CI and CD
-  - Automated Testing
-  - CodeBuild
+  - DevOps
+  - Automation
 ---
 
 ## Where do we test?
