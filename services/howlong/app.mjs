@@ -1,4 +1,4 @@
-import { counterTimeZone, elapsed } from './calendar.mjs';
+import { calendarDate, counterTimeZone, elapsed } from './calendar.mjs';
 
 const counter = document.querySelector('#elapsed');
 const since = document.querySelector('#since');
@@ -34,6 +34,11 @@ let previousTimestamps;
 let apiOrigin;
 let ownerOrigin;
 let readOrigin;
+let windowClient;
+let discover = true;
+let previouslyOwner = false;
+let lastOwnerHistory;
+let nextDiscovery = 0;
 
 function displayHistory({ past30Days, total, hasUndatedResets, recent }) {
   historyRecent.textContent = numberLabel.format(past30Days);
@@ -102,16 +107,37 @@ async function refresh() {
     if (readOrigin === undefined) {
       const config = await fetch('/runtime.json', { signal: AbortSignal.timeout(6000) });
       if (!config.ok) throw new Error('configuration_unavailable');
-      ({ apiOrigin: readOrigin, ownerOrigin } = await config.json());
+      const runtime = await config.json();
+      ({ apiOrigin: readOrigin, ownerOrigin } = runtime);
+      if (runtime.wake) {
+        const {ownerWindow} = await import('./owner-window.mjs');
+        windowClient = ownerWindow({wake:runtime.wake, origin:ownerOrigin});
+      }
       apiOrigin = readOrigin;
       historyDownload.href = `${apiOrigin}/api/reset-history.csv`;
     }
     const response = await fetch(`${readOrigin}/api/counter`, { signal: AbortSignal.timeout(6000) });
     if (!response.ok) throw new Error('counter_unavailable');
     const data = await response.json();
+    if (windowClient) data.today = calendarDate(new Date());
     if (stamp !== version) return;
     if (!ownerOrigin) return display(data);
-    if (!previous) display(data);
+    if (!previous || (windowClient && !previouslyOwner)) display(data);
+    if (windowClient) {
+      if (!discover && Date.now() < nextDiscovery) {
+        return display(previouslyOwner ? {...data,canReset:true,resetHistory:lastOwnerHistory} : data);
+      }
+      discover = false;
+      const owner = await windowClient.probe(true);
+      if (stamp !== version) return;
+      previouslyOwner = Boolean(owner?.canReset);
+      lastOwnerHistory = owner?.resetHistory;
+      nextDiscovery = previouslyOwner ? Date.now()+45_000 : Infinity;
+      apiOrigin = previouslyOwner ? ownerOrigin : readOrigin;
+      historyDownload.href = apiOrigin+'/api/reset-history.csv';
+      if (!previouslyOwner && token) clearConfirmation('');
+      return display(previouslyOwner ? owner : data);
+    }
     let snapshot = data;
     try {
       const privateResponse = await fetch(`${ownerOrigin}/api/counter`, {
@@ -144,8 +170,15 @@ async function refresh() {
 async function sendConfirmations() {
   busy = true;
   try {
+    if (windowClient && !(await windowClient.probe(true))?.canReset) {
+      previouslyOwner = false;
+      discover = true;
+      clearConfirmation('Reconnect to Tailscale to reset.');
+      return;
+    }
     // Each confirmation consumes the token returned by the previous one.
     while (queued) {
+      if (windowClient) await windowClient.open();
       const response = await fetch(`${apiOrigin}/api/reset`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token }), signal: AbortSignal.timeout(6000),
@@ -157,6 +190,7 @@ async function sendConfirmations() {
       if (!response.ok) throw new Error('reset_unavailable');
       const data = await response.json();
       if (!data.token) {
+        if (windowClient) lastOwnerHistory = data.resetHistory;
         display(data);
         clearConfirmation('Counter reset to today for everyone.');
         return;
@@ -195,4 +229,11 @@ button.addEventListener('click', event => {
 
 void refresh();
 setInterval(() => { if (!document.hidden) void refresh(); }, 10_000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+historyDownload.addEventListener('click', async event => {
+  if (!windowClient) return;
+  event.preventDefault();
+  if ((await windowClient.probe(true))?.canReset) location.assign(historyDownload.href);
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { discover = true; void refresh(); }
+});

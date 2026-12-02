@@ -5,6 +5,9 @@ cd "$(dirname "$0")/.."
 
 environment=${1:-dev}
 [[ $environment == dev || $environment == production ]]
+# shellcheck source=scripts/howlong-legacy-route.sh
+source scripts/howlong-legacy-route.sh
+check_legacy_route "$environment"
 phase=${3:-publish}
 [[ $phase == publish || ( $phase == stage && $environment == production ) ]]
 publish_dns=true

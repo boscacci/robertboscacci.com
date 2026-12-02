@@ -30,3 +30,17 @@ test('a legacy production snapshot matches after adding empty history, but a new
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('rollback replays later S3 revisions exactly once and refuses a gap', async () => {
+  const {replayArchivedResets} = await import('../scripts/howlong-migration.mjs');
+  const db = new DatabaseSync(':memory:');
+  try {
+    db.exec("CREATE TABLE counter(id INTEGER PRIMARY KEY,start TEXT,revision INTEGER); INSERT INTO counter VALUES(1,'2026-11-07',3); CREATE TABLE reset_history(revision INTEGER PRIMARY KEY,reset_at INTEGER NOT NULL)");
+    const event = {reset_number:4,reset_at_utc:'2026-12-02T06:00:00.000Z'};
+    replayArchivedResets(db,[event]); replayArchivedResets(db,[event]);
+    assert.equal(db.prepare('SELECT start FROM counter').get().start,'2026-12-01');
+    assert.equal(db.prepare('SELECT count(*) AS n FROM reset_history').get().n,1);
+    assert.throws(()=>replayArchivedResets(db,[{...event,reset_number:6}]));
+    assert.throws(()=>replayArchivedResets(db,[{...event,reset_at_utc:'2026-12-03T06:00:00.000Z'}]));
+  } finally {db.close();}
+});
