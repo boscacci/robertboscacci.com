@@ -18,13 +18,13 @@ export async function projection() {
   console.info(JSON.stringify({event:'projection_verified'}));
 }
 
-async function ownerWindow() {
+async function ownerWindow(prepare = false) {
   const started = Date.now();
   const dir = await mkdtemp('/tmp/howlong-');
   const socket = dir + '/tailscaled.sock';
   const env = {...process.env, HOME:dir, XDG_CONFIG_HOME:dir, TS_NO_LOGS_NO_SUPPORT:'true'};
   const cli = async (stage, ...args) => {
-    try {return await exec('./tailscale',['--socket='+socket,...args],{timeout:9000,env});}
+    try {return await exec('./tailscale',['--socket='+socket,...args],{timeout:stage === 'certificate' ? 90000 : 9000,env});}
     catch (error) {
       const message = String(error.stderr ?? '');
       const reasons = ['permission denied','access denied','read-only','not supported','not running',
@@ -34,7 +34,7 @@ async function ownerWindow() {
     }
   };
   const SecretId = process.env.NODE_SECRET;
-  const files = ['tailscaled.state','certs/acme-account.key', ...['crt','key'].map(ext => 'certs/'+process.env.PRIVATE_HOST+'.'+ext)];
+  const files = ['tailscaled.state','certs/acme-account.key.pem', ...['crt','key'].map(ext => 'certs/'+process.env.PRIVATE_HOST+'.'+ext)];
   let daemon, closed, server, loaded;
   let ready = false;
   try {
@@ -55,6 +55,11 @@ async function ownerWindow() {
     if (!ready) throw Error('node_identity_unavailable');
     if (!privateConfiguration((await cli('inspect','serve','status','--json')).stdout))
       throw Error('unexpected_public_ingress');
+    if (prepare) {
+      await cli('certificate','cert','--cert-file='+dir+'/issued.crt','--key-file='+dir+'/issued.key',process.env.PRIVATE_HOST);
+      console.info(JSON.stringify({event:'node_certificate_ready'}));
+      return;
+    }
     let until = Date.now()+9000;
     server = privateServer(config, createTracker(store), () => {until = Date.now()+12000;});
     const target = await listenPrivate(server);
@@ -78,6 +83,11 @@ async function ownerWindow() {
 }
 
 export async function wake(event) {
+  // Only a direct IAM-authorized invoke can send this shape. API Gateway wraps the request body.
+  if (event.operation === 'prepare-certificate' && !event.requestContext) {
+    await ownerWindow(true);
+    return {prepared:true};
+  }
   if (event.requestContext?.http?.method !== 'POST' || event.rawPath !== '/api/wake' ||
       event.headers?.origin !== config.origin) return {statusCode:403};
   try {await ownerWindow(); return {statusCode:204};}
