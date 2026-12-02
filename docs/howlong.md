@@ -179,3 +179,13 @@ the S3 migration/serverless-writes.json gate, drain the private invocation, and
 replay any newer S3 revisions into the restored SQLite state before releasing
 its write fence. Compare all timestamps and the final date before changing DNS
 back. Keep both snapshots and archives through migration and recovery testing.
+
+After migration, preview retirement with `bash scripts/retire-howlong-host.sh dev plan`
+and the equivalent production command. After the approved production rollout,
+run each with `apply /path/to/approval.json`. The script checks the archived
+production approval, live DNS, write gate and an encrypted recovery snapshot
+of the exact volume. Its OpenTofu plan keeps DNS and the rollback registry and
+accepts only deletions in the retired EC2 stack.
+
+Run production promotion from a clean checkout of the tagged application commit.
+Use the current reviewed retirement tooling for the later infrastructure cleanup.
