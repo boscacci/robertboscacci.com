@@ -63,3 +63,11 @@ export function privateServer(config, tracker, activity) {
 export function privateConfiguration(json) {
   return !Object.values(JSON.parse(json)?.AllowFunnel ?? {}).some(Boolean);
 }
+
+export async function listenPrivate(server, port = 4179) {
+  await new Promise((resolve,reject) => {
+    server.once('error',reject);
+    server.listen(port,'127.0.0.1',resolve);
+  });
+  return 'http://127.0.0.1:'+server.address().port;
+}

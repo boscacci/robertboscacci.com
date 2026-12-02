@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SecretsManagerClient, GetSecretValueCommand, PutSecretValueCommand } from '@aws-sdk/client-secrets-manager';
 import { createTracker, project } from './tracker.mjs';
-import { privateServer, privateConfiguration } from './private.mjs';
+import { privateServer, privateConfiguration, listenPrivate } from './private.mjs';
 import { s3Store } from './store.mjs';
 
 const exec = promisify(execFile);
@@ -34,7 +34,7 @@ async function ownerWindow() {
     }
   };
   const SecretId = process.env.NODE_SECRET;
-  const files = ['tailscaled.state', ...['crt','key'].map(ext => 'certs/'+process.env.PRIVATE_HOST+'.'+ext)];
+  const files = ['tailscaled.state','certs/acme-account.key', ...['crt','key'].map(ext => 'certs/'+process.env.PRIVATE_HOST+'.'+ext)];
   let daemon, closed, server, loaded;
   let ready = false;
   try {
@@ -57,10 +57,8 @@ async function ownerWindow() {
       throw Error('unexpected_public_ingress');
     let until = Date.now()+9000;
     server = privateServer(config, createTracker(store), () => {until = Date.now()+12000;});
-    await rm('/tmp/howlong-owner.sock',{force:true});
-    server.listen('/tmp/howlong-owner.sock');
-    await once(server,'listening');
-    await cli('configure','serve','--yes','--bg','--https=8443','unix:/tmp/howlong-owner.sock');
+    const target = await listenPrivate(server);
+    await cli('configure','serve','--yes','--bg','--https=8443',target);
     console.info(JSON.stringify({event:'owner_window_ready',ms:Date.now()-started}));
     while (Date.now()<until && Date.now()-started<22000) await sleep(250);
   } finally {

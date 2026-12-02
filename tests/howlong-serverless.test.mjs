@@ -80,3 +80,14 @@ test('a newly enrolled node with no Serve configuration starts private-only', as
   assert.equal(privateConfiguration('{"AllowFunnel":{"node:443":true}}'),false);
   assert.throws(()=>privateConfiguration('unreadable'));
 });
+
+test('the unprivileged Lambda serves only its own IPv4 loopback interface', async () => {
+  const {listenPrivate,privateServer} = await import('../services/howlong/serverless/private.mjs');
+  const srv = privateServer({owner:'o',host:'ts:8443',origin:'https://public.test'},{},()=>{});
+  try {
+    const target = await listenPrivate(srv,0);
+    assert.equal(srv.address().address,'127.0.0.1');
+    assert.equal(target,'http://127.0.0.1:'+srv.address().port);
+    assert.equal((await fetch(target+'/healthz')).status,421);
+  } finally {srv.closeAllConnections(); srv.close();}
+});
