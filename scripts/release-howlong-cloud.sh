@@ -7,6 +7,9 @@ cd "$(dirname "$0")/.."
 [[ $(aws sts get-caller-identity --query Account --output text) == 062008221187 ]]
 environment=${1:?Use dev or production}
 [[ $environment == dev || $environment == production ]]
+# shellcheck source=scripts/howlong-legacy-route.sh
+source scripts/howlong-legacy-route.sh
+check_legacy_route "$environment"
 state="${XDG_DATA_HOME:-$HOME/.local/share}/howlong/cloud"
 commit=${HOWLONG_RELEASE_COMMIT:-$(git rev-parse HEAD)}
 [[ $commit =~ ^[0-9a-f]{40}$ ]]

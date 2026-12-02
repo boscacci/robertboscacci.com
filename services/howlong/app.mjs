@@ -37,6 +37,7 @@ let readOrigin;
 let windowClient;
 let discover = true;
 let previouslyOwner = false;
+let lastOwnerHistory;
 let nextDiscovery = 0;
 
 function displayHistory({ past30Days, total, hasUndatedResets, recent }) {
@@ -123,11 +124,14 @@ async function refresh() {
     if (!ownerOrigin) return display(data);
     if (!previous || (windowClient && !previouslyOwner)) display(data);
     if (windowClient) {
-      if (!discover && Date.now() < nextDiscovery) return;
+      if (!discover && Date.now() < nextDiscovery) {
+        return display(previouslyOwner ? {...data,canReset:true,resetHistory:lastOwnerHistory} : data);
+      }
       discover = false;
       const owner = await windowClient.probe(true);
       if (stamp !== version) return;
       previouslyOwner = Boolean(owner?.canReset);
+      lastOwnerHistory = owner?.resetHistory;
       nextDiscovery = previouslyOwner ? Date.now()+45_000 : Infinity;
       apiOrigin = previouslyOwner ? ownerOrigin : readOrigin;
       historyDownload.href = apiOrigin+'/api/reset-history.csv';
@@ -186,6 +190,7 @@ async function sendConfirmations() {
       if (!response.ok) throw new Error('reset_unavailable');
       const data = await response.json();
       if (!data.token) {
+        if (windowClient) lastOwnerHistory = data.resetHistory;
         display(data);
         clearConfirmation('Counter reset to today for everyone.');
         return;

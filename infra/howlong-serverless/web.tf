@@ -58,6 +58,17 @@ resource "aws_cloudfront_response_headers_policy" "site" {
     }
   }
 }
+resource "aws_cloudfront_cache_policy" "public" {
+  name        = local.name
+  default_ttl = 0
+  min_ttl     = 0
+  max_ttl     = 300
+  parameters_in_cache_key_and_forwarded_to_origin {
+    cookies_config { cookie_behavior = "none" }
+    headers_config { header_behavior = "none" }
+    query_strings_config { query_string_behavior = "none" }
+  }
+}
 resource "aws_cloudfront_distribution" "site" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -85,7 +96,7 @@ resource "aws_cloudfront_distribution" "site" {
     viewer_protocol_policy     = "redirect-to-https"
     allowed_methods            = ["GET", "HEAD"]
     cached_methods             = ["GET", "HEAD"]
-    cache_policy_id            = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+    cache_policy_id            = aws_cloudfront_cache_policy.public.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.site.id
     compress                   = true
   }

@@ -163,7 +163,7 @@ resource "aws_s3_object" "assets" {
   source        = "${var.assets}/${each.key}"
   source_hash   = filesha256("${var.assets}/${each.key}")
   content_type  = each.value
-  cache_control = "no-cache"
+  cache_control = "public, max-age=0, s-maxage=120"
 }
 resource "aws_s3_object" "runtime" {
   bucket        = aws_s3_bucket.site.id
