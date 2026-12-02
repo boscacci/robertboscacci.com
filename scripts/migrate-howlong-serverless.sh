@@ -60,12 +60,16 @@ if [[ $enabled != true ]]; then
   aws ec2 wait snapshot-completed --snapshot-ids "$snap"
 fi
 curl -fsS --connect-to "$host:443:$domain:443" "https://$host/api/counter" | jq -e '.canReset==false and (.start|type=="string")' >/dev/null
+current_domain=$(aws route53 list-resource-record-sets --hosted-zone-id Z1BDNRWTPWQNUU |
+  jq -r --arg name "$host." '.ResourceRecordSets[]|select(.Name==$name and .Type=="A")|.AliasTarget.DNSName // ""')
+if [[ ${current_domain%.} != "$domain" ]]; then
 export TF_DATA_DIR="$work/legacy-tofu"
 tofu -chdir=infra/howlong-cloud init -lockfile=readonly -input=false -backend-config="key=howlong/cloud-$envname.tfstate" >/dev/null
 # Plan only the DNS transition. The legacy EC2 and its data stay available for rollback.
 tofu -chdir=infra/howlong-cloud plan -target='aws_route53_record.web' -out="$work/dns.plan" -var="environment=$envname" -var='public_web=true' -var="serverless_domain=$domain" >/dev/null
 tofu -chdir=infra/howlong-cloud show -json "$work/dns.plan" | jq -e '[.resource_changes[]|select(.change.actions!=["no-op"])|.address]|all(.=="aws_route53_record.web[0]")' >/dev/null
 tofu -chdir=infra/howlong-cloud apply "$work/dns.plan" >/dev/null
+fi
 for i in {1..45}; do
   if curl -fsS --max-time 4 "https://$host/runtime.json" | jq -e '.wake=="/api/wake"' >/dev/null; then break; fi
   [[ $i != 45 ]] || exit 1

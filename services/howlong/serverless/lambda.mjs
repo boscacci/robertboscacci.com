@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SecretsManagerClient, GetSecretValueCommand, PutSecretValueCommand } from '@aws-sdk/client-secrets-manager';
 import { createTracker, project } from './tracker.mjs';
-import { privateServer } from './private.mjs';
+import { privateServer, privateConfiguration } from './private.mjs';
 import { s3Store } from './store.mjs';
 
 const exec = promisify(execFile);
@@ -22,7 +22,17 @@ async function ownerWindow() {
   const started = Date.now();
   const dir = await mkdtemp('/tmp/howlong-');
   const socket = dir + '/tailscaled.sock';
-  const cli = (...args) => exec('./tailscale',['--socket='+socket,...args],{timeout:9000});
+  const env = {...process.env, HOME:dir, XDG_CONFIG_HOME:dir, TS_NO_LOGS_NO_SUPPORT:'true'};
+  const cli = async (stage, ...args) => {
+    try {return await exec('./tailscale',['--socket='+socket,...args],{timeout:9000,env});}
+    catch (error) {
+      const message = String(error.stderr ?? '');
+      const reasons = ['permission denied','access denied','read-only','not supported','not running',
+        'unknown user','lookup','invalid','not found','not allowed','certificate','timed out','connection refused'];
+      const reason = reasons.find(word => message.toLowerCase().includes(word)) ?? 'command_failed';
+      throw Error(stage+'_'+reason.replace(/[^a-z]+/g,'_'));
+    }
+  };
   const SecretId = process.env.NODE_SECRET;
   const files = ['tailscaled.state', ...['crt','key'].map(ext => 'certs/'+process.env.PRIVATE_HOST+'.'+ext)];
   let daemon, closed, server, loaded;
@@ -34,23 +44,23 @@ async function ownerWindow() {
     await mkdir(dir+'/certs',{mode:0o700});
     for (const file of files) if (loaded[file]) await writeFile(dir+'/'+file,Buffer.from(loaded[file],'base64'),{mode:0o600});
     daemon = spawn('./tailscaled',['--tun=userspace-networking','--port=0','--encrypt-state=false',
-      '--no-logs-no-support','--statedir='+dir,'--socket='+socket],{stdio:'ignore'});
+      '--no-logs-no-support','--statedir='+dir,'--socket='+socket],{stdio:'ignore',env});
     closed = once(daemon,'close');
     for (let i = 0; i < 35; i++) {
       if (daemon.exitCode !== null) throw Error('daemon_stopped');
-      const status = await cli('status','--json').then(r=>JSON.parse(r.stdout)).catch(()=>null);
+      const status = await cli('status','status','--json').then(r=>JSON.parse(r.stdout)).catch(()=>null);
       if (status?.BackendState === 'Running' && status.Self.DNSName === process.env.PRIVATE_HOST+'.') {ready = true; break;}
       await sleep(250);
     }
     if (!ready) throw Error('node_identity_unavailable');
-    if (Object.values(JSON.parse((await cli('serve','status','--json')).stdout).AllowFunnel ?? {}).some(Boolean))
+    if (!privateConfiguration((await cli('inspect','serve','status','--json')).stdout))
       throw Error('unexpected_public_ingress');
     let until = Date.now()+9000;
     server = privateServer(config, createTracker(store), () => {until = Date.now()+12000;});
     await rm('/tmp/howlong-owner.sock',{force:true});
     server.listen('/tmp/howlong-owner.sock');
     await once(server,'listening');
-    await cli('serve','--bg','--https=8443','unix:/tmp/howlong-owner.sock');
+    await cli('configure','serve','--yes','--bg','--https=8443','unix:/tmp/howlong-owner.sock');
     console.info(JSON.stringify({event:'owner_window_ready',ms:Date.now()-started}));
     while (Date.now()<until && Date.now()-started<22000) await sleep(250);
   } finally {
@@ -74,7 +84,7 @@ export async function wake(event) {
       event.headers?.origin !== config.origin) return {statusCode:403};
   try {await ownerWindow(); return {statusCode:204};}
   catch (error) {
-    console.error(JSON.stringify({event:'owner_window_failed',reason:/^[a-z_]+$/.test(error.message)?error.message:error.name}));
+    console.error(JSON.stringify({event:'owner_window_failed',reason:/^[a-z_]+$/.test(error.message)?error.message:error.name,code:error.code,syscall:error.syscall}));
     throw Error('owner_window_failed');
   }
 }

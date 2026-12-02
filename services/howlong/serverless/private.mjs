@@ -59,3 +59,7 @@ export function privateServer(config, tracker, activity) {
     }
   });
 }
+
+export function privateConfiguration(json) {
+  return !Object.values(JSON.parse(json)?.AllowFunnel ?? {}).some(Boolean);
+}
