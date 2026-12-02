@@ -144,7 +144,7 @@ this projection after an error. Confirmation records expire at the application
 boundary after 30 seconds and S3 lifecycle removes their versions.
 
 A public POST to /api/wake runs a bounded userspace Tailscale listener. Serve
-forwards authenticated tailnet connections to a private Unix socket. The handler
+forwards authenticated tailnet connections to a loopback-only HTTP listener inside the isolated Lambda environment. The handler
 checks the exact owner and browser origin. The AWS integration only accepts wake
 requests. Allow local network access in the browser when prompted.
 

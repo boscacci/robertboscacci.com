@@ -84,7 +84,7 @@ resource "aws_lambda_function" "service" {
   role                           = aws_iam_role.function[each.key].arn
   handler                        = "services/howlong/serverless/${each.value}"
   runtime                        = "nodejs22.x"
-  timeout                        = each.key == "owner" ? 55 : 30
+  timeout                        = each.key == "owner" ? 120 : 30
   memory_size                    = each.key == "owner" ? 768 : 192
   reserved_concurrent_executions = each.key == "owner" ? 1 : -1
   s3_bucket                      = "robertboscacci-howlong-archive-dev-${local.account}"

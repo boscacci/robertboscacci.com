@@ -66,6 +66,9 @@ probe() {
   echo 'The private Lambda did not pass its owner health check.' >&2
   return 1
 }
+aws lambda invoke --function-name "howlong-serverless-$envname-owner" --cli-read-timeout 130 --cli-binary-format raw-in-base64-out \
+  --payload '{"operation":"prepare-certificate"}' "$work/cert" | jq -e '.FunctionError==null' >/dev/null
+jq -e '.prepared==true' "$work/cert" >/dev/null
 probe
 [[ $phase == deploy ]] || exit 0
 bash scripts/migrate-howlong-serverless.sh "$envname" "$host" "$domain" "$work" "$bucket"
