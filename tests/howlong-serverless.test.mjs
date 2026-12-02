@@ -72,3 +72,11 @@ test('private routes require the Serve identity and the exact allowed origin for
   assert.equal(authorize('GET','/api/counter',{...headers,'x-forwarded-host':'public.test'},config),421);
   assert.equal(authorize('GET','/api/reset-history.csv',{'x-forwarded-host':config.host},config),403);
 });
+
+test('a newly enrolled node with no Serve configuration starts private-only', async () => {
+  const {privateConfiguration} = await import('../services/howlong/serverless/private.mjs');
+  assert.equal(privateConfiguration('null'),true);
+  assert.equal(privateConfiguration('{}'),true);
+  assert.equal(privateConfiguration('{"AllowFunnel":{"node:443":true}}'),false);
+  assert.throws(()=>privateConfiguration('unreadable'));
+});
