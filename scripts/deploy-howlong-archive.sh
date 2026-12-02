@@ -8,6 +8,9 @@ environment=${1:-dev}
 [[ -z $(git status --porcelain) && $(hostname -s) == optiplex && $(id -u) != 0 ]]
 [[ $(git remote get-url origin) == git@github.com:boscacci/robertboscacci.com.git ]]
 [[ $(aws sts get-caller-identity --query Account --output text) == 062008221187 ]]
+# shellcheck source=scripts/howlong-legacy-route.sh
+source scripts/howlong-legacy-route.sh
+check_legacy_route "$environment"
 commit=$(git rev-parse HEAD)
 git merge-base --is-ancestor "$commit" refs/remotes/origin/main
 base="${XDG_DATA_HOME:-$HOME/.local/share}/howlong"

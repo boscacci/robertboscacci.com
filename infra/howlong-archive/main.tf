@@ -114,7 +114,16 @@ resource "aws_iam_role_policy" "writer" {
   })
 }
 
+variable "legacy_heartbeat" {
+  type    = bool
+  default = true
+}
+moved {
+  from = aws_cloudwatch_metric_alarm.archive
+  to   = aws_cloudwatch_metric_alarm.archive[0]
+}
 resource "aws_cloudwatch_metric_alarm" "archive" {
+  count      = var.legacy_heartbeat ? 1 : 0
   provider   = aws.monitoring
   alarm_name = "${local.name}-offline"
   alarm_description = var.cloud_runtime ? (
