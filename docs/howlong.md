@@ -133,3 +133,49 @@ heartbeat alerts the existing `NotifyMe` topic. Inspect archive failures with
 retries pending records. For a checksum mismatch, compare the saved SQLite row
 with the existing S3 object before retrying. Keep the counter database and
 archive together when restoring state so reset numbers are never reused.
+
+## Serverless migration and release
+
+The serverless site serves public assets and a date-only snapshot from a dedicated
+private S3 bucket through CloudFront. The existing encrypted per-environment
+archive holds the immutable reset events. The fifth click conditionally creates the
+next revision. S3 notifications recompute the public snapshot. Lambda can repeat
+this projection after an error. Confirmation records expire at the application
+boundary after 30 seconds and S3 lifecycle removes their versions.
+
+A public POST to /api/wake runs a bounded userspace Tailscale listener. Serve
+forwards authenticated tailnet connections to a private Unix socket. The handler
+checks the exact owner and browser origin. The AWS integration only accepts wake
+requests. Allow local network access in the browser when prompted.
+
+Enroll one dedicated node named howlong-fn-ENVIRONMENT using the enrollment
+script. Run the build and release scripts on the release host from a clean main
+commit with the locked npm dependencies installed.
+
+```bash
+bash scripts/enroll-howlong-serverless.sh dev
+bash scripts/build-howlong-serverless.sh
+bash scripts/release-howlong-serverless.sh dev
+```
+
+The optional stage argument deploys the stack and checks the private route before
+moving DNS. Deployment exports the existing history, checks its SHA-256 against
+SQLite under a write fence, verifies every S3 event, saves an encrypted EBS
+recovery snapshot, and changes the existing Route 53 record. Private writes open
+after the new public route is verified. A deployment can be retried after an
+interruption. Dev and production have separate identities, buckets, and gates.
+
+After testing dev and recording one approval for the new release digest, enroll
+the production identity, then run the production promotion with that approval.
+
+```bash
+bash scripts/release-howlong-serverless.sh production deploy /path/to/approval.json
+```
+
+For an alert, inspect the owner or projection Lambda log group in us-west-2.
+A projection can be retried by directly invoking the projection function with
+an empty JSON object. The event archive is authoritative. For rollback, close
+the S3 migration/serverless-writes.json gate, drain the private invocation, and
+replay any newer S3 revisions into the restored SQLite state before releasing
+its write fence. Compare all timestamps and the final date before changing DNS
+back. Keep both snapshots and archives through migration and recovery testing.

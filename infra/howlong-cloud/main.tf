@@ -211,9 +211,26 @@ resource "aws_route53_record" "web" {
   zone_id = "Z1BDNRWTPWQNUU"
   name    = local.hostname
   type    = "A"
-  ttl     = 60
-  records = [aws_eip.web[0].public_ip]
+  ttl     = var.serverless_domain == "" ? 60 : null
+  records = var.serverless_domain == "" ? [aws_eip.web[0].public_ip] : null
+  dynamic "alias" {
+    for_each = var.serverless_domain == "" ? [] : [var.serverless_domain]
+    content {
+      name                   = alias.value
+      zone_id                = "Z2FDTNDATAQYW2"
+      evaluate_target_health = false
+    }
+  }
 }
 
 output "instance_id" { value = aws_instance.host.id }
 output "web_ip" { value = try(aws_eip.web[0].public_ip, null) }
+
+variable "serverless_domain" {
+  type    = string
+  default = ""
+  validation {
+    condition     = var.serverless_domain == "" || can(regex("^d[a-z0-9]+\\.cloudfront\\.net$", var.serverless_domain))
+    error_message = "Use a CloudFront distribution hostname."
+  }
+}
