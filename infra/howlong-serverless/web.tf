@@ -45,7 +45,7 @@ resource "aws_cloudfront_response_headers_policy" "site" {
   security_headers_config {
     content_type_options { override = true }
     content_security_policy {
-      content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://${local.private_host}:8443; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+      content_security_policy = "default-src 'none'; img-src data:; script-src 'self'; style-src 'self'; connect-src 'self' https://${local.private_host}:8443; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
       override                = true
     }
     referrer_policy {
