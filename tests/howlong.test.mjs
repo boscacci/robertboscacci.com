@@ -397,6 +397,13 @@ test('public page discovers an owner on the private origin and stays usable off 
     await page.goto(viewOrigin);
     await probe;
     await page.locator('#since time').waitFor();
+    const iconSize = await page.locator('head').evaluate(async head => {
+      const icon = new Image();
+      icon.src = head.querySelector('link[rel="icon"]').href;
+      await icon.decode();
+      return [icon.naturalWidth, icon.naturalHeight];
+    });
+    assert.deepEqual(iconSize, [64, 64]);
     if (onTailnet) {
       await page.locator('#reset-button').click();
       await page.waitForFunction(() => document.querySelector('#reset-status').textContent.includes('4 more'));
