@@ -2,11 +2,11 @@
 title: "About Me"
 toc: false
 date: "2022-11-27"
-lastmod: 2026-12-03T16:13:00-08:00
+lastmod: 2026-12-01T00:00:00-08:00
 showReadingTime: false
 draft: false
 weight: 100
-description: "I'm Robert Boscacci, a software engineer in Seattle. I work at SilverRide. Before I wrote software, I got each day's movie footage ready for editors in New York."
+description: "Robert Boscacci is a Seattle software engineer and former film colorist who builds mobility technology and uses AI coding tools to solve problems he knows firsthand."
 keywords:
  - Robert Boscacci
  - Software Engineering
@@ -25,47 +25,51 @@ tags:
   - DevOps
   - Automation
 ---
-Hi, I'm Rob. I live in Seattle and work as a software engineer at [SilverRide](https://silverride.com/). We help older adults and people with disabilities get around. Sometimes that means a driver walks with you all the way into the doctor's office.
+I'm a Seattle-based software engineer, [author](/book/), and former [film colorist and dailies technician](https://www.imdb.com/name/nm4574526/). I work with [SilverRide](https://silverride.com/), building technology that helps older adults and people who need extra assistance get where they need to go.
+
+I use coding agents like Codex to try ideas faster. The interesting work starts with knowing a job well enough to spot where people get stuck. Then I get specific about what should happen, what can go wrong, and how I'll tell if the result helps.
 
 ## A few things I've built
 
-I used to sit in a dark room in SoHo, scrolling through movie footage until I saw the clapperboard snap shut. That's how I lined up the sound with the picture. Years later I labeled a few hundred images and taught a computer to [spot the clapperboard](/projects/film_slate_detector/). I'd still have to find the exact frame myself.
-
-Here in Seattle, I kept wondering what the boats on Elliott Bay were saying to each other. With a radio receiver, a Raspberry Pi, and some help from Codex, I built a [marine radio monitor](/projects/elliott-bay-vhf/). You can listen live or search past calls. Sometimes the transcript gets every word right except the name of the boat, which is usually the bit I wanted. I replay those clips to get the names right.
-
-I was pretty pleased when my [Bluesky bot](/projects/bluesky-bot/) read the slogan on someone's shirt in a photo and worked it into a joke. Then someone on Bluesky told me how annoying those replies were. They had a point. I turned it off.
+- **A film slate detector.** I spent hours in a dark room in SoHo scrubbing footage for the clap that lets you sync picture and sound. Years later I labeled a few hundred images and fine-tuned a model to find slates. To actually save a dailies technician time, I'd still need to catch the exact frame the sticks close. [Film Slate Detector](/projects/film_slate_detector/)
+- **A marine radio monitor for Elliott Bay.** I used Codex to help get from a Raspberry Pi and a radio receiver to a site with live audio and searchable clips. Whisper can get a lot of the words right and still miss the vessel name you're looking for. Reviewing those mistakes gives me examples to use in fine-tuning. [Elliott Bay VHF Monitor](/projects/elliott-bay-vhf/)
+- **A Bluesky bot I shut down.** GPT-4o could look at a photo and write a convincing reply. People found the replies annoying, and they had a point. I turned it off. [Bluesky bot write-up](/projects/bluesky-bot/)
 
 ## How I work
 
-Most days I work with Python and SQL on Azure and AWS. Say a report shows ten rides. Does that include the one somebody canceled? I like to work through a question like that with the person who uses the report. Once we agree on the answer, I've got a way to check the code, including anything Codex writes for me.
+I build data pipelines and event-driven services with Python and SQL on Azure and AWS. When I hand a change to an agent, I describe the behavior I want and give it examples I can check. Before I ship, I want tests for the cases I know can break, logs that tell me what happened, and a way to roll back. I like being able to trace a number on a screen back to where it came from.
 
-I've worked in software since 2019. I led data science at [Butter Works](https://butter.works) and worked as a senior data mining engineer at [Angi](https://www.angi.com/aboutus.htm). My [work history is on LinkedIn](https://www.linkedin.com/in/rboscacci/). I earned my AWS Data Engineer certification in 2025.
+I've worked in software since 2019, including as Data Science Lead at [Butter Works](https://butter.works) and Senior Data Mining Engineer at [Angi](https://www.angi.com/aboutus.htm). I earned my AWS Data Engineer certification in 2025. I also wrote [_The Spring of Sight_](/book/), a nonfiction book about what happens when computers can see. [Career history on LinkedIn](https://www.linkedin.com/in/rboscacci/)
 
 {{< button href="https://www.credly.com/badges/7afe970a-4997-459d-92ab-ae0e86ae48c6" target="_blank" >}}View AWS credential{{< /button >}}
 
-## Film and writing {#former-career-in-cinema}
+## Book a Meeting
 
-In New York I worked as a colorist and dailies technician, getting the day's footage ready for editors. My [film credits](https://www.imdb.com/name/nm4574526/) include [_Triple Frontier_](https://www.imdb.com/title/tt1488606/fullcredits/?ref_=tt_cst_sm) and episodes of [_She's Gotta Have It_](https://www.imdb.com/title/tt6075358/fullcredits/?ref_=tt_cst_sm), [_Billions_](https://www.imdb.com/title/tt5960350/fullcredits/?ref_=tt_cst_sm), and [_Wormwood_](https://www.imdb.com/title/tt7310192/fullcredits/?ref_=tt_cst_sm).
+{{< button href="https://calendly.com/cinemarob1/25-minute-meeting" target="_blank" >}}Book a 25-minute meeting{{< /button >}}
 
-I also wrote a short book about what computers can see and what that means for the people in the picture. It's called [_The Spring of Sight_](/book/).
+## Former Career in Cinema
 
-## Outside work {#trivia}
+- [Credited](https://www.imdb.com/name/nm4574526/) as a colorist or dailies technician on major movies and TV shows featuring:
+  - [Pedro Pascal / Oscar Isaac / Charlie Hunnam](https://www.imdb.com/title/tt1488606/fullcredits/?ref_=tt_cst_sm)
+  - [Spike Lee / DeWanda Wise / Anthony Ramos](https://www.imdb.com/title/tt6075358/fullcredits/?ref_=tt_cst_sm)
+  - [Paul Giamatti / Maggie Siff / Damian Lewis](https://www.imdb.com/title/tt5960350/fullcredits/?ref_=tt_cst_sm)
+  - [Errol Morris / Peter Sarsgaard](https://www.imdb.com/title/tt7310192/fullcredits/?ref_=tt_cst_sm)
 
-At home I like to cook for my wife and friends, strum the guitar, and hang out with my cats.
+## Trivia
 
-- In college I [walked across California with my class](https://magazine.scu.edu/magazines/spring-2013/walk-across-california/). By the time [SFGATE caught up with us](https://www.sfgate.com/outdoors/article/Santa-Clara-University-s-Walk-Across-California-3684399.php), I could really have used a shower.
-- I helped film and photograph a [Santa Clara University fellowship project in Myanmar](https://magazine.scu.edu/magazines/spring-2014/decide-who-we-are/).
-- When I moved from the Bay Area to New York, my apartment hunt [made it into The New York Times](https://www.nytimes.com/2018/09/03/realestate/a-couch-surfer-lands-his-perfect-apartment.html).
-- If you watch this [music video from 2011](https://youtu.be/5dE-7-kBxXw?t=135), I'm the guy eating the flaming muffin.
+- I like strumming the guitar, cooking for my wife and friends, and playing with my cats.
+- [The 2018 New York Times piece](https://www.nytimes.com/2018/09/03/realestate/a-couch-surfer-lands-his-perfect-apartment.html) on my move from the SFBay to NYC
+- Eating a flaming muffin in [a semi-popular music video from 2011](https://youtu.be/5dE-7-kBxXw?t=135)
+- [Walking clear across](https://magazine.scu.edu/magazines/spring-2013/walk-across-california/) the state of California as part of a university class
+- [Getting quoted in SFGATE](https://www.sfgate.com/outdoors/article/Santa-Clara-University-s-Walk-Across-California-3684399.php) after said walk, while badly needing a shower
+- Helped film and photograph a Santa Clara University fellowship project in Myanmar, covered by [Santa Clara Magazine](https://magazine.scu.edu/magazines/spring-2014/decide-who-we-are/)
+  
+## About This Site
 
-## About this site
+* [Built](https://github.com/boscacci/robertboscacci.com) with the [Congo](https://jpanther.github.io/congo/) theme on [Hugo](https://gohugo.io/), "the world's fastest framework"
+* Deployed via GitHub Pages with automatic [GitHub Actions](https://github.com/boscacci/robertboscacci.com/actions)
+* [Amazon Route 53](https://aws.amazon.com/route53/) for DNS stuff
 
-I built this site with [Hugo](https://gohugo.io/) and the [Congo theme](https://jpanther.github.io/congo/). The [code](https://github.com/boscacci/robertboscacci.com) is on GitHub. I use [GitHub Actions](https://github.com/boscacci/robertboscacci.com/actions) to publish it to GitHub Pages, and [Route 53](https://aws.amazon.com/route53/) handles the domain.
+## Contact
 
-## Say hello {#contact}
-
-If you've tried something like one of these projects, I'd love to hear how it went. You can reach me at **rob[at]boscacci[dot]com**.
-
-<div id="book-a-meeting">
-{{< button href="https://calendly.com/cinemarob1/25-minute-meeting" target="_blank" >}}Book a 25-minute chat{{< /button >}}
-</div>
+Feel free to email me at **rob[at]boscacci[dot]com**!
