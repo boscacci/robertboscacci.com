@@ -2,7 +2,7 @@
 title: "About Me"
 toc: false
 date: "2022-11-27"
-lastmod: 2026-12-03T23:17:02-08:00
+lastmod: 2026-05-28T00:00:00-07:00
 showReadingTime: false
 draft: false
 weight: 100
@@ -29,9 +29,9 @@ I'm a Seattle-based data engineer, husband, [author](/book), and former [film co
 
 I currently work with [SilverRide](https://silverride.com/) to build mission-driven mobility technology for older adults and people who need extra assistance getting where they need to go. In my spare time I enjoy strumming the guitar, cooking for my wife and friends, and playing with my cats.
 
-I use Codex, OpenAI's coding agent, for heaps of automation on **Azure** and **AWS**. I even put it on [laundry duty](/projects/laundry-done/). I stuck a vibration sensor on my washer/dryer so my phone could tell me when a load was done. A few stray bumps could fool the thing into thinking I'd done a whole load. I saved readings from the dryer on delicates and from both machines sitting still. Now I can ask Codex to tweak the code and rerun my laundry as a software test.
+Lately, I've built heaps of automated solutions on **Azure** and **AWS** with agentic coding tools like OpenAI's Codex. I get excited about image analysis and visual question answering tasks.
 
-I get excited about image analysis and visual question answering tasks. [_The Spring of Sight_](/book) (2022) is my debut nonfiction book. It's about the ongoing renaissance in __Computer Vision__ and its big implications for society.
+[_The Spring of Sight_](/book) (2022) is my debut nonfiction book. It's about the ongoing renaissance in __Computer Vision__ and its big implications for society.
 
 ## Selected Highlights
 
