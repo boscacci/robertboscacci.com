@@ -50,16 +50,19 @@ export function createTracker(store, now = Date.now) {
   async function summary() {
     const {start, revision} = await current(store);
     const instant = now(), recent = [];
-    let recorded = 0, past30Days = 0;
+    let recorded = 0, past30Days = 0, first = Infinity, last = -Infinity;
     for await (const event of events(revision)) {
       recorded++;
-      const age = instant - Date.parse(event.reset_at_utc);
+      const at = Date.parse(event.reset_at_utc);
+      first = Math.min(first, at); last = Math.max(last, at);
+      const age = instant - at;
       if (age >= 0 && age < 30 * 86400000) past30Days++;
       recent.unshift(event.reset_at_utc);
       if (recent.length > 10) recent.pop();
     }
     return {start, today:calendarDate(new Date(instant)), canReset:true,
-      resetHistory:{total:revision, past30Days, hasUndatedResets:recorded < revision, recent}};
+      resetHistory:{total:revision, past30Days, hasUndatedResets:recorded < revision,
+        averageIntervalMs:recorded > 1 ? (last - first) / (recorded - 1) : null, recent}};
   }
   async function* csv() {
     const {revision} = await current(store);

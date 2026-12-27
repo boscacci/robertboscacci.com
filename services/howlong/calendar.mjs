@@ -39,3 +39,14 @@ export function elapsed(from, to) {
   if (weeks) days %= 7;
   return [[years, 'year'], [months % 12, 'month'], [weeks, 'week'], [days, 'day']].filter(([count]) => count > 0);
 }
+
+const intervalNumber = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
+
+// Mean gap between resets as a plain frequency, e.g. "Every 4.3 days".
+export function intervalLabel(ms) {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return 'Needs two timestamped resets';
+  const [value, unit] = ms < 3_600_000 ? [Math.max(1, Math.round(ms / 60_000)), 'minute']
+    : ms < 2 * dayMs ? [ms / 3_600_000, 'hour'] : [ms / dayMs, 'day'];
+  const count = intervalNumber.format(value);
+  return count === '1' ? `Every ${unit}` : `Every ${count} ${unit}s`;
+}

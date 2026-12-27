@@ -68,6 +68,7 @@ export async function createCounter({ origin, viewOrigin, publicOrigin, owner, d
   const get = db.prepare('SELECT start, revision FROM counter WHERE id = 1');
   const getWithHistory = db.prepare(`SELECT start, revision,
     (SELECT count(*) FROM reset_history) AS recorded,
+    (SELECT max(reset_at) - min(reset_at) FROM reset_history) AS span,
     (SELECT count(*) FROM reset_history WHERE reset_at > ? AND reset_at <= ?) AS past30Days
     FROM counter WHERE id = 1`);
   const reset = db.prepare('UPDATE counter SET start = ?, revision = revision + 1 WHERE id = 1 AND revision = ?');
@@ -87,6 +88,7 @@ export async function createCounter({ origin, viewOrigin, publicOrigin, owner, d
     const result = { start: row.start, today: calendarDate(instant), canReset };
     if (canReset) result.resetHistory = {
       total: row.revision, past30Days: row.past30Days, hasUndatedResets: row.recorded < row.revision,
+      averageIntervalMs: row.recorded > 1 ? row.span / (row.recorded - 1) : null,
       recent: recentResets.all(row.revision).map(({ reset_at }) => new Date(reset_at).toISOString()),
     };
     return result;

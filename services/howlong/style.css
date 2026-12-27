@@ -171,6 +171,7 @@ h1 {
   margin: 0;
 }
 
+.history dl .wide { grid-column: 1 / -1; }
 .history dt, .history p { color: #bfd0c1; }
 .history dt { font-size: .9rem; }
 .history dd {
