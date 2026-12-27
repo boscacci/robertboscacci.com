@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { calendarDate, elapsed, intervalLabel, validDate } from '../services/howlong/calendar.mjs';
+import { calendarDate, elapsed, intervalLabel, resetsWithin30Days, validDate } from '../services/howlong/calendar.mjs';
 import { createCounter } from '../services/howlong/server.mjs';
 
 const origin = 'http://howlong.test';
@@ -80,7 +80,7 @@ test('only the owner sees reset access and a fifth fresh click updates every vie
   t.after(() => counter.close());
   const viewer = { 'Tailscale-User-Login': 'viewer@example.test' };
   assert.equal((await request('/api/counter')).status, 403);
-  assert.deepEqual(await (await request('/api/counter', { headers: viewer })).json(), { start: initialDate, today, canReset: false });
+  assert.deepEqual(await (await request('/api/counter', { headers: viewer })).json(), { start: initialDate, today, canReset: false, resetHistory: emptyHistory });
   assert.deepEqual(await (await request('/api/counter', { headers: ownerHeaders })).json(), { start: initialDate, today, canReset: true, resetHistory: emptyHistory });
   assert.equal((await click(request, null, viewer)).status, 403);
   assert.equal((await click(request, null, { 'X-Howlong-Peer': owner })).status, 403);
@@ -103,7 +103,7 @@ test('only the owner sees reset access and a fifth fresh click updates every vie
   await counter.close();
   const restarted = await start();
   t.after(() => restarted.counter.close());
-  assert.deepEqual(await (await restarted.request('/api/counter', { headers: viewer })).json(), { start: today, today, canReset: false });
+  assert.deepEqual(await (await restarted.request('/api/counter', { headers: viewer })).json(), { start: today, today, canReset: false, resetHistory: recordedHistory });
   assert.deepEqual((await (await restarted.request('/api/counter', { headers: ownerHeaders })).json()).resetHistory, recordedHistory);
 });
 
@@ -268,8 +268,10 @@ async function browserFixture(t) {
 test('the mobile reset control shows each click, warns on the fifth and updates the read-only view', async t => {
   const { open, request } = await browserFixture(t);
   const viewer = await open('viewer@example.test');
+  await viewer.getByRole('region', { name: 'Reset history' }).waitFor();
   assert.equal(await viewer.locator('#reset-button').isVisible(), false);
-  assert.equal(await viewer.getByRole('region', { name: 'Reset history' }).count(), 0);
+  assert.equal(await viewer.locator('#reset-total').textContent(), '0');
+  assert.equal(await viewer.getByRole('link', { name: 'Download CSV' }).count(), 0);
   const admin = await open(owner, { pageOrigin: viewOrigin });
   const button = admin.getByRole('button', { name: 'Reset to today' });
   await button.waitFor();
@@ -302,7 +304,11 @@ test('the mobile reset control shows each click, warns on the fifth and updates 
   assert.match(await admin.locator('#reset-average').textContent(), /^Every /);
   await viewer.clock.fastForward(11_000);
   await viewer.locator(`#since time[datetime="${today}"]`).waitFor();
-  assert.equal(await viewer.getByRole('region', { name: 'Reset history' }).count(), 0);
+  assert.equal(await viewer.locator('#reset-total').textContent(), '2');
+  assert.equal(await viewer.locator('#reset-recent').textContent(), '2');
+  assert.match(await viewer.locator('#reset-average').textContent(), /^Every /);
+  assert.equal(await viewer.locator('#reset-timestamps time').count(), 2);
+  assert.equal(await viewer.locator('#reset-button').isVisible(), false);
   assert.equal(await viewer.getByRole('link', { name: 'Download CSV' }).count(), 0);
 });
 
@@ -370,7 +376,7 @@ test('public cloud reads expose only the counter, even with forged owner headers
   t.after(() => counter.close());
   const publicHeaders = { Host: 'tracker.test', ...ownerHeaders, 'X-Howlong-User': 'owner' };
   assert.equal((await request('/', { headers: publicHeaders })).status, 200);
-  assert.deepEqual(await (await request('/api/counter', { headers: publicHeaders })).json(), { start: initialDate, today, canReset: false });
+  assert.deepEqual(await (await request('/api/counter', { headers: publicHeaders })).json(), { start: initialDate, today, canReset: false, resetHistory: emptyHistory });
   assert.equal((await click(request, null, publicHeaders, viewOrigin)).status, 403);
   assert.equal((await request(csvPath, { headers: publicHeaders })).status, 403);
   assert.equal((await (await request('/api/counter', { headers: ownerHeaders })).json()).canReset, true);
@@ -412,7 +418,9 @@ test('public page discovers an owner on the private origin and stays usable off 
       assert.equal(await page.locator('#history-download').getAttribute('href'), origin + csvPath);
     } else {
       assert.equal(await page.locator('#reset-button').isVisible(), false);
-      assert.equal(await page.locator('#reset-history').isVisible(), false);
+      assert.equal(await page.locator('#reset-history').isVisible(), true);
+      assert.equal(await page.locator('#reset-total').textContent(), '0');
+      assert.equal(await page.locator('#history-download').isVisible(), false);
     }
     await page.close();
   }
@@ -430,4 +438,12 @@ test('average reset interval reads as a plain frequency', () => {
   assert.equal(intervalLabel(2 * day), 'Every 2 days');
   assert.equal(intervalLabel(4.26 * day), 'Every 4.3 days');
   assert.equal(intervalLabel(1234.5 * day), 'Every 1,234.5 days');
+});
+
+test('a published reset window is counted against the visitor\'s clock', () => {
+  const now = Date.parse('2026-12-31T00:00:00Z');
+  const window = ['2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.001Z', '2026-12-30T23:59:59.000Z', '2026-12-31T00:00:01.000Z'];
+  assert.equal(resetsWithin30Days(window, now), 2);
+  assert.equal(resetsWithin30Days([], now), 0);
+  assert.equal(resetsWithin30Days(undefined, now), 0);
 });

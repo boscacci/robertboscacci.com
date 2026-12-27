@@ -73,7 +73,9 @@ probe
 [[ $phase == deploy ]] || exit 0
 bash scripts/migrate-howlong-serverless.sh "$envname" "$host" "$domain" "$work" "$bucket"
 probe
-curl -fsS "https://$host/api/counter" | jq -e '.canReset==false and (keys|sort==["canReset","start"])' >/dev/null
+# Rewrite the public snapshot with this release's projection before checking its shape.
+aws lambda invoke --function-name "howlong-serverless-$envname-projection" --cli-read-timeout 70 "$work/projection" | jq -e '.FunctionError==null' >/dev/null
+curl -fsS "https://$host/api/counter" | jq -e '.canReset==false and (keys|sort==["canReset","resetHistory","start"]) and (.resetHistory|has("past30Days")|not)' >/dev/null
 jq -n --arg commit "$commit" --arg digest "$digest" --arg url "https://$host" --arg time "$(date -u +%FT%TZ)" \
   '{commit:$commit,digest:$digest,url:$url,verifiedAt:$time}' >"$work/result"
 mv "$work/result" "$state/$envname.json"

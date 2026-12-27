@@ -34,7 +34,8 @@ test('serverless reset survives a cold restart between each click and commits on
   assert.equal((await tracker().summary()).resetHistory.total, 3);
   assert.deepEqual(Object.keys((await store.get(resetKey(3))).value), ['reset_number','reset_at_utc']);
   await project(store);
-  assert.deepEqual((await store.get('site/api/counter')).value, {start:'2026-12-01',canReset:false});
+  assert.deepEqual((await store.get('site/api/counter')).value, {start:'2026-12-01',canReset:false,
+    resetHistory:{total:3,hasUndatedResets:true,averageIntervalMs:null,recent:['2026-12-02T06:00:00.000Z'],window:['2026-12-02T06:00:00.000Z']}});
 });
 
 test('expired confirmations and missing migration state fail closed', async () => {
@@ -102,4 +103,30 @@ test('average reset interval is the mean gap between timestamped resets', async 
   await store.put(resetKey(2),{reset_number:2,reset_at_utc:'2026-11-03T00:00:00.000Z'});
   await store.put(resetKey(3),{reset_number:3,reset_at_utc:'2026-11-11T00:00:00.000Z'});
   assert.equal((await tracker().summary()).resetHistory.averageIntervalMs, 5 * 86_400_000);
+});
+
+test('the public snapshot carries reset statistics and refreshes when only the history changes', async () => {
+  const {store, tracker} = fixture();
+  await store.put('migration/serverless-baseline.json',{start:'2026-10-01',revision:1});
+  await store.put(resetKey(2),{reset_number:2,reset_at_utc:'2026-10-20T20:00:00.000Z'});
+  await store.put(resetKey(3),{reset_number:3,reset_at_utc:'2026-11-30T20:00:00.000Z'});
+  await store.put('site/api/counter',{start:'2026-11-30',canReset:false});
+  await project(store);
+  const first = (await store.get('site/api/counter')).value;
+  assert.deepEqual(first, {start:'2026-11-30',canReset:false,resetHistory:{total:3,hasUndatedResets:true,
+    averageIntervalMs:41*86_400_000,recent:['2026-11-30T20:00:00.000Z','2026-10-20T20:00:00.000Z'],window:['2026-11-30T20:00:00.000Z']}});
+  const etag = (await store.get('site/api/counter')).etag;
+  await project(store);
+  assert.equal((await store.get('site/api/counter')).etag, etag);
+  await store.put(resetKey(4),{reset_number:4,reset_at_utc:'2026-11-30T21:00:00.000Z'});
+  await project(store);
+  const second = (await store.get('site/api/counter')).value;
+  assert.equal(second.start, '2026-11-30');
+  assert.equal(second.resetHistory.total, 4);
+  assert.deepEqual(second.resetHistory.window, ['2026-11-30T20:00:00.000Z','2026-11-30T21:00:00.000Z']);
+  assert.equal('past30Days' in second.resetHistory, false);
+  const owner = (await tracker().summary()).resetHistory;
+  assert.equal(owner.past30Days, 2);
+  assert.equal(owner.averageIntervalMs, second.resetHistory.averageIntervalMs);
+  assert.deepEqual(owner.recent, second.resetHistory.recent);
 });

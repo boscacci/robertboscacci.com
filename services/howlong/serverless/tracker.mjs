@@ -31,11 +31,34 @@ async function current(store) {
   return {start, revision};
 }
 
+const windowMs = 30 * 86400000;
+
+// Statistics that do not depend on the reader's clock. `window` lists the resets within 30 days
+// of the latest one, so a reader can count the past 30 days against its own clock.
+async function history(store, revision) {
+  let recorded = 0, first = Infinity, last = -Infinity;
+  const recent = [], window = [];
+  for await (const key of store.keys('resets/')) {
+    if (key > resetKey(revision)) break;
+    const {reset_at_utc} = await readEvent(store, key);
+    const at = Date.parse(reset_at_utc);
+    recorded++;
+    first = Math.min(first, at); last = Math.max(last, at);
+    recent.unshift(reset_at_utc);
+    if (recent.length > 10) recent.pop();
+    window.push(reset_at_utc);
+    while (last - Date.parse(window[0]) >= windowMs) window.shift();
+  }
+  return {total:revision, hasUndatedResets:recorded < revision,
+    averageIntervalMs:recorded > 1 ? (last - first) / (recorded - 1) : null, recent, window};
+}
+
 export async function project(store) {
   for (let i = 0; i < 4; i++) {
     const old = await store.get(publicKey);
-    const {start} = await current(store);
-    if (old?.value.start === start || await store.put(publicKey, {start, canReset:false}, old?.etag)) return;
+    const {start, revision} = await current(store);
+    const value = {start, canReset:false, resetHistory:await history(store, revision)};
+    if (JSON.stringify(old?.value) === JSON.stringify(value) || await store.put(publicKey, value, old?.etag)) return;
   }
   throw Error('projection_contention');
 }
@@ -49,20 +72,10 @@ export function createTracker(store, now = Date.now) {
   }
   async function summary() {
     const {start, revision} = await current(store);
-    const instant = now(), recent = [];
-    let recorded = 0, past30Days = 0, first = Infinity, last = -Infinity;
-    for await (const event of events(revision)) {
-      recorded++;
-      const at = Date.parse(event.reset_at_utc);
-      first = Math.min(first, at); last = Math.max(last, at);
-      const age = instant - at;
-      if (age >= 0 && age < 30 * 86400000) past30Days++;
-      recent.unshift(event.reset_at_utc);
-      if (recent.length > 10) recent.pop();
-    }
-    return {start, today:calendarDate(new Date(instant)), canReset:true,
-      resetHistory:{total:revision, past30Days, hasUndatedResets:recorded < revision,
-        averageIntervalMs:recorded > 1 ? (last - first) / (recorded - 1) : null, recent}};
+    const instant = now();
+    const {window, recent, ...totals} = await history(store, revision);
+    const past30Days = window.filter(at => instant >= Date.parse(at) && instant - Date.parse(at) < windowMs).length;
+    return {start, today:calendarDate(new Date(instant)), canReset:true, resetHistory:{...totals, past30Days, recent}};
   }
   async function* csv() {
     const {revision} = await current(store);

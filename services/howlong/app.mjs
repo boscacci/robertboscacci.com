@@ -1,4 +1,4 @@
-import { calendarDate, counterTimeZone, elapsed, intervalLabel } from './calendar.mjs';
+import { calendarDate, counterTimeZone, elapsed, intervalLabel, resetsWithin30Days } from './calendar.mjs';
 
 const counter = document.querySelector('#elapsed');
 const since = document.querySelector('#since');
@@ -41,12 +41,13 @@ let previouslyOwner = false;
 let lastOwnerHistory;
 let nextDiscovery = 0;
 
-function displayHistory({ past30Days, total, hasUndatedResets, averageIntervalMs, recent }) {
-  historyRecent.textContent = numberLabel.format(past30Days);
+function displayHistory({ past30Days, window, total, hasUndatedResets, averageIntervalMs, recent }, canReset) {
+  // The public snapshot lists recent resets instead of a count, which would go stale between resets.
+  historyRecent.textContent = numberLabel.format(past30Days ?? resetsWithin30Days(window, Date.now()));
   historyTotal.textContent = numberLabel.format(total);
   historyAverage.textContent = intervalLabel(averageIntervalMs);
   historyNote.hidden = !hasUndatedResets;
-  historyDownload.hidden = !recent;
+  historyDownload.hidden = !canReset || !recent;
   historyEmpty.hidden = !recent || recent.length > 0;
   historyList.hidden = !recent?.length;
   const timestamps = recent?.join(' ');
@@ -65,8 +66,8 @@ function displayHistory({ past30Days, total, hasUndatedResets, averageIntervalMs
 function display({ start, today, canReset, resetHistory }) {
   status.hidden = true;
   reset.hidden = !canReset;
-  history.hidden = !canReset || !resetHistory;
-  if (!history.hidden) displayHistory(resetHistory);
+  history.hidden = !resetHistory;
+  if (!history.hidden) displayHistory(resetHistory, canReset);
   if (previous?.start === start && previous.today === today) return;
   previous = { start, today };
   const started = document.createElement('time');
