@@ -50,3 +50,8 @@ export function intervalLabel(ms) {
   const count = intervalNumber.format(value);
   return count === '1' ? `Every ${unit}` : `Every ${count} ${unit}s`;
 }
+
+// Resets in the 30 days up to `now`, from the timestamps a public snapshot publishes.
+export function resetsWithin30Days(timestamps, now) {
+  return (timestamps ?? []).filter(at => now >= Date.parse(at) && now - Date.parse(at) < 30 * dayMs).length;
+}

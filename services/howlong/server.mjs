@@ -84,9 +84,9 @@ export async function createCounter({ origin, viewOrigin, publicOrigin, owner, d
   }
 
   function snapshot(canReset, instant) {
-    const row = current(canReset ? instant.getTime() : undefined);
+    const row = current(instant.getTime());
     const result = { start: row.start, today: calendarDate(instant), canReset };
-    if (canReset) result.resetHistory = {
+    result.resetHistory = {
       total: row.revision, past30Days: row.past30Days, hasUndatedResets: row.recorded < row.revision,
       averageIntervalMs: row.recorded > 1 ? row.span / (row.recorded - 1) : null,
       recent: recentResets.all(row.revision).map(({ reset_at }) => new Date(reset_at).toISOString()),

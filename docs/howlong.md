@@ -51,12 +51,13 @@ can reach the service with a Tailscale user identity may read the counter. Only
 the configured owner's identity can confirm a reset. Each click advances a
 server-side, single-use confirmation that expires after 30 seconds. The fifth
 click updates the date and records one timestamp in the same SQLite transaction.
-Only the owner receives the reset totals. All-time totals use the existing counter
+Every visitor sees the reset statistics; only the owner can reset or download the
+CSV. All-time totals use the existing counter
 revision, so earlier resets still count. The rolling 30-day total uses saved
 timestamps and is marked as incomplete if earlier timestamps are unavailable.
-The owner's history shows the latest ten recorded resets in Pacific time. Its
+The history shows the latest ten recorded resets in Pacific time. The owner's
 CSV download contains every recorded timestamp in UTC with milliseconds and a
-reset number. Undated legacy resets appear only in the all-time total. The owner also sees the
+reset number. Undated legacy resets appear only in the all-time total. The history also shows the
 average frequency: the mean gap between the first and latest timestamped resets,
 shown once there are at least two.
 Open pages refresh about every 10 seconds.
@@ -138,10 +139,12 @@ archive together when restoring state so reset numbers are never reused.
 
 ## Serverless migration and release
 
-The serverless site serves public assets and a date-only snapshot from a dedicated
+The serverless site serves public assets and a read-only snapshot (the start date and the reset
+statistics, including recent reset timestamps) from a dedicated
 private S3 bucket through CloudFront. The existing encrypted per-environment
 archive holds the immutable reset events. The fifth click conditionally creates the
-next revision. S3 notifications recompute the public snapshot. Lambda can repeat
+next revision. S3 notifications recompute the public snapshot, and each release reruns the
+projection so the snapshot matches the released format. Lambda can repeat
 this projection after an error. Confirmation records expire at the application
 boundary after 30 seconds and S3 lifecycle removes their versions.
 

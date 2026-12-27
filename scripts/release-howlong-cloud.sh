@@ -85,7 +85,7 @@ read -r running_image started running <<<"$container"
 deployed=$(date -u -d "$started" +%FT%TZ)
 origin=https://$host
 curl -fsS --max-time 10 "$origin/" >/dev/null
-curl -fsS --max-time 10 -H "Tailscale-User-Login: $owner" -H 'X-Howlong-User: owner' "$origin/api/counter" | jq -e '.canReset == false and (has("resetHistory") | not)' >/dev/null
+curl -fsS --max-time 10 -H "Tailscale-User-Login: $owner" -H 'X-Howlong-User: owner' "$origin/api/counter" | jq -e '.canReset == false and (.resetHistory | type == "object")' >/dev/null
 [[ $(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$origin/api/reset-history.csv") == 403 ]]
 [[ $(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H "Origin: $origin" -H "Tailscale-User-Login: $owner" --json '{"token":null}' "$origin/api/reset") == 403 ]]
 echo "Public counter verified at $origin"
