@@ -58,6 +58,7 @@ test('historical revisions survive migration and late projection events cannot r
   assert.equal(summary.resetHistory.total,6);
   assert.equal(summary.resetHistory.past30Days,2);
   assert.equal(summary.resetHistory.hasUndatedResets,true);
+  assert.equal(summary.resetHistory.averageIntervalMs, Date.parse('2026-12-01T08:01:00.000Z') - Date.parse('2026-11-20T15:00:00.000Z'));
   assert.deepEqual(summary.resetHistory.recent,['2026-12-01T08:01:00.000Z','2026-11-20T15:00:00.000Z']);
   assert.equal((await Array.fromAsync(tracker().csv())).length,3);
 });
@@ -90,4 +91,15 @@ test('the unprivileged Lambda serves only its own IPv4 loopback interface', asyn
     assert.equal(target,'http://127.0.0.1:'+srv.address().port);
     assert.equal((await fetch(target+'/healthz')).status,421);
   } finally {srv.closeAllConnections(); srv.close();}
+});
+
+test('average reset interval is the mean gap between timestamped resets', async () => {
+  const {store, tracker} = fixture();
+  await store.put('migration/serverless-baseline.json',{start:'2026-11-01',revision:0});
+  assert.equal((await tracker().summary()).resetHistory.averageIntervalMs, null);
+  await store.put(resetKey(1),{reset_number:1,reset_at_utc:'2026-11-01T00:00:00.000Z'});
+  assert.equal((await tracker().summary()).resetHistory.averageIntervalMs, null);
+  await store.put(resetKey(2),{reset_number:2,reset_at_utc:'2026-11-03T00:00:00.000Z'});
+  await store.put(resetKey(3),{reset_number:3,reset_at_utc:'2026-11-11T00:00:00.000Z'});
+  assert.equal((await tracker().summary()).resetHistory.averageIntervalMs, 5 * 86_400_000);
 });

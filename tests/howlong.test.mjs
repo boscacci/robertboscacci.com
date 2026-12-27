@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { calendarDate, elapsed, validDate } from '../services/howlong/calendar.mjs';
+import { calendarDate, elapsed, intervalLabel, validDate } from '../services/howlong/calendar.mjs';
 import { createCounter } from '../services/howlong/server.mjs';
 
 const origin = 'http://howlong.test';
@@ -16,8 +16,8 @@ const initial = new Date('2031-11-18T20:00:00Z');
 const initialDate = '2031-11-06';
 const today = '2031-11-18';
 const ownerHeaders = { 'Tailscale-User-Login': owner };
-const emptyHistory = { total: 0, past30Days: 0, hasUndatedResets: false, recent: [] };
-const recordedHistory = { total: 1, past30Days: 1, hasUndatedResets: false, recent: [initial.toISOString()] };
+const emptyHistory = { total: 0, past30Days: 0, hasUndatedResets: false, averageIntervalMs: null, recent: [] };
+const recordedHistory = { total: 1, past30Days: 1, hasUndatedResets: false, averageIntervalMs: null, recent: [initial.toISOString()] };
 const csvPath = '/api/reset-history.csv';
 const csvHeader = 'reset_number,reset_at_utc\r\n';
 
@@ -120,12 +120,12 @@ test('legacy resets remain in the total and individual resets age out of the 30-
   const { counter, request } = await start();
   t.after(() => counter.close());
   const history = async () => (await (await request('/api/counter', { headers: ownerHeaders })).json()).resetHistory;
-  assert.deepEqual(await history(), { total: 3, past30Days: 0, hasUndatedResets: true, recent: [] });
+  assert.deepEqual(await history(), { total: 3, past30Days: 0, hasUndatedResets: true, averageIntervalMs: null, recent: [] });
   assert.equal((await click(request, await confirmFour(request))).status, 200);
   now += 1000;
   assert.equal((await click(request, await confirmFour(request))).status, 200);
   const later = new Date(now).toISOString();
-  const saved = { total: 5, past30Days: 2, hasUndatedResets: true, recent: [later, initial.toISOString()] };
+  const saved = { total: 5, past30Days: 2, hasUndatedResets: true, averageIntervalMs: 1000, recent: [later, initial.toISOString()] };
   assert.deepEqual(await history(), saved);
   now = initial.getTime() + 30 * 86_400_000;
   assert.deepEqual(await history(), { ...saved, past30Days: 1 });
@@ -275,6 +275,7 @@ test('the mobile reset control shows each click, warns on the fifth and updates 
   await button.waitFor();
   await admin.getByRole('region', { name: 'Reset history' }).waitFor();
   assert.equal(await admin.locator('#reset-total').textContent(), '0');
+  assert.equal(await admin.locator('#reset-average').textContent(), 'Needs two timestamped resets');
   assert.equal(await admin.getByText('No timestamped resets yet.').isVisible(), true);
   assert.deepEqual(await admin.locator('.unit').allTextContents(), ['1week', '5days']);
   assert.equal(await admin.evaluate(() => document.documentElement.scrollWidth), 360);
@@ -298,6 +299,7 @@ test('the mobile reset control shows each click, warns on the fifth and updates 
   assert.equal((await click(request, await confirmFour(request))).status, 200);
   await admin.clock.fastForward(11_000);
   await admin.waitForFunction(() => document.querySelector('#reset-total').textContent === '2');
+  assert.match(await admin.locator('#reset-average').textContent(), /^Every /);
   await viewer.clock.fastForward(11_000);
   await viewer.locator(`#since time[datetime="${today}"]`).waitFor();
   assert.equal(await viewer.getByRole('region', { name: 'Reset history' }).count(), 0);
@@ -414,4 +416,18 @@ test('public page discovers an owner on the private origin and stays usable off 
     }
     await page.close();
   }
+});
+
+test('average reset interval reads as a plain frequency', () => {
+  const hour = 3_600_000, day = 24 * hour;
+  assert.equal(intervalLabel(null), 'Needs two timestamped resets');
+  assert.equal(intervalLabel(undefined), 'Needs two timestamped resets');
+  assert.equal(intervalLabel(0), 'Every minute');
+  assert.equal(intervalLabel(90_000), 'Every 2 minutes');
+  assert.equal(intervalLabel(hour), 'Every hour');
+  assert.equal(intervalLabel(5.25 * hour), 'Every 5.3 hours');
+  assert.equal(intervalLabel(2 * day - 1), 'Every 48 hours');
+  assert.equal(intervalLabel(2 * day), 'Every 2 days');
+  assert.equal(intervalLabel(4.26 * day), 'Every 4.3 days');
+  assert.equal(intervalLabel(1234.5 * day), 'Every 1,234.5 days');
 });

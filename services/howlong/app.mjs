@@ -1,4 +1,4 @@
-import { calendarDate, counterTimeZone, elapsed } from './calendar.mjs';
+import { calendarDate, counterTimeZone, elapsed, intervalLabel } from './calendar.mjs';
 
 const counter = document.querySelector('#elapsed');
 const since = document.querySelector('#since');
@@ -10,6 +10,7 @@ const hint = document.querySelector('#reset-status');
 const history = document.querySelector('#reset-history');
 const historyRecent = document.querySelector('#reset-recent');
 const historyTotal = document.querySelector('#reset-total');
+const historyAverage = document.querySelector('#reset-average');
 const historyNote = document.querySelector('#history-note');
 const historyList = document.querySelector('#reset-timestamps');
 const historyEmpty = document.querySelector('#history-empty');
@@ -40,9 +41,10 @@ let previouslyOwner = false;
 let lastOwnerHistory;
 let nextDiscovery = 0;
 
-function displayHistory({ past30Days, total, hasUndatedResets, recent }) {
+function displayHistory({ past30Days, total, hasUndatedResets, averageIntervalMs, recent }) {
   historyRecent.textContent = numberLabel.format(past30Days);
   historyTotal.textContent = numberLabel.format(total);
+  historyAverage.textContent = intervalLabel(averageIntervalMs);
   historyNote.hidden = !hasUndatedResets;
   historyDownload.hidden = !recent;
   historyEmpty.hidden = !recent || recent.length > 0;

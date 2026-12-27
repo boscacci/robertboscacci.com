@@ -56,7 +56,9 @@ revision, so earlier resets still count. The rolling 30-day total uses saved
 timestamps and is marked as incomplete if earlier timestamps are unavailable.
 The owner's history shows the latest ten recorded resets in Pacific time. Its
 CSV download contains every recorded timestamp in UTC with milliseconds and a
-reset number. Undated legacy resets appear only in the all-time total.
+reset number. Undated legacy resets appear only in the all-time total. The owner also sees the
+average frequency: the mean gap between the first and latest timestamped resets,
+shown once there are at least two.
 Open pages refresh about every 10 seconds.
 
 The archive worker copies each dated reset to its environment's private,
