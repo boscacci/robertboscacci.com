@@ -21,13 +21,6 @@ The goal was a fairly high score (50 or more) balanced against cost and time per
 - **Most settings are beaten.** For 29 of the 48, another setting is at least as good on score, cost and time, and better on at least one.
 - **No Google setting makes the cut.** Every one scoring 50 or more is beaten. The same is true of Claude Fable 5.2 and Claude Sonnet 5.6.
 
-## Planned page
+## Daily page
 
-Nothing is built or deployed yet.
-
-- **Address:** `models.robertboscacci.com` (proposed).
-- **Schedule:** every day at 8:30am Pacific, year-round.
-- **Models:** always Google, OpenAI, Grok and Claude; others only when they earn a pick.
-- **Picks:** recalculated each day by a fixed rule. The ones above were chosen by hand.
-- **Hosting:** Lambda, S3, CloudFront and Route 53, following `infra/howlong-serverless`.
-- **Failures:** keep the last good page online and send an alert.
+The updater, page and AWS setup are in `services/models` and `infra/models`; `services/models/README.md` explains how the daily picks are made. That page compares models at their highest effort setting on a different benchmark, so its scores and costs aren't comparable with the ones above.

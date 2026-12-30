@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="AI models worth running today, by score, cost and time per task. Updated daily.">
+<title>Models worth running</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="dial" id="dial"><svg role="img"></svg><div class="read"><span id="read-top"></span><b id="read-big"></b><span id="read-unit"></span></div><button type="button" id="start" hidden>Start</button></div>
+    <div>
+      <h1>Models worth running</h1>
+      <p class="lede" id="lede">Loading today’s numbers…</p>
+      <table><thead><tr><th>Model</th><th>Score</th><th>Cost</th><th>Minutes</th></tr></thead><tbody id="picks"></tbody></table>
+      <ul class="legend" id="legend"></ul>
+      <p class="small" id="how"></p>
+    </div>
+  </section>
+  <section>
+    <h2>Every model compared</h2>
+    <p class="intro" id="intro"></p>
+    <div class="maps"><figure><figcaption>Score and cost per task</figcaption><div class="map" data-axis="cost"></div></figure><figure><figcaption>Score and minutes per task</figcaption><div class="map" data-axis="minutes"></div></figure></div>
+    <table class="all"><thead><tr><th>Model</th><th>Score</th><th>Cost</th><th>Minutes</th><th class="by">Beaten by</th></tr></thead><tbody id="all"></tbody></table>
+  </section>
+  <footer>
+    <p id="fresh"></p>
+    <p>Source: <a href="https://livebench.ai">LiveBench</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The picks and per-task cost averages are calculated here and aren’t endorsed by LiveBench.</p>
+  </footer>
+</main>
+</body>
+</html>
