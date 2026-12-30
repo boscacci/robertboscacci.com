@@ -33,6 +33,7 @@
       <p class="lede" id="lede">Loading today’s numbers…</p>
       <table class="picks"><thead><tr><th>Model and level</th><th>Score</th><th>Cost</th><th>Time</th></tr></thead><tbody id="picks"></tbody></table>
       <ul class="legend" id="legend"></ul>
+      <details class="small"><summary>How this works</summary>
       <h3>What the numbers mean</h3>
       <ul class="small">
         <li><b>Low to Max</b> is the reasoning level: how much the model thinks before it answers.</li>
@@ -46,13 +47,15 @@
         <li>Each group has up to three picks, all from different companies.</li>
         <li>Tap a pick to see its benchmark scores in the panel under the clock.</li>
       </ul>
-      <details class="small"><summary>Exact rules</summary><ul>
+      <h3>Exact rules</h3>
+      <ul class="small">
         <li><b>Planning only:</b> the highest scores. Picks need at least 60% of the top score.</li>
         <li><b>Everyday work:</b> the best mix of score and cost. Picks need at least 60% of the top score and can’t cost more than the median.</li>
         <li><b>Quick and cheap:</b> the lowest cost and time. Picks need at least a third of the top score and can’t be above the median for cost or time.</li>
         <li><b>Adjusted scores:</b> CursorBench’s scores and costs run higher, so they’re converted to FrontierCode’s scale before averaging.</li>
         <li><b>One benchmark only:</b> if just one has tested a model, its result is used alone and labeled.</li>
-      </ul></details>
+      </ul>
+      </details>
     </div>
   </section>
   <section>
