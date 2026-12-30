@@ -87,6 +87,13 @@ test('a cheap model from a maker nobody has listed yet can still be showcased', 
   const listed = make(files(), { frontier: [...rows, ...fresh], game: [...rows, ...extra('Newcomer Flash 1', 'New Lab', 30)] });
   assert.equal(listed.models.find((m) => m.id === 'newcomer-flash-2').maker, 'New Lab', 'another site names the maker of an earlier version');
 });
+test('the dial only features levels that finish within 35 minutes', () => {
+  const slow = [...field, setting('fresh_low', 30, .3, 34), setting('fresh_max', 57, .4, 60)], { tiers, dial } = showcase(slow, makers, 9);
+  assert.ok(tiers.some((t) => t.ids.includes('fresh_max')), 'a slow setting can still be showcased');
+  assert.deepEqual(dial.find((d) => d.model === 'fresh').featured, ['fresh_low']);
+  assert.ok(!showcase([...field, setting('fresh_max', 57, .4, 60)], makers, 9).dial.some((d) => d.model === 'fresh'));
+  assert.equal(make().limit, 35);
+});
 test('leaves the build number out of a model’s name but keeps the newest build', () => {
   const data = make(files(), { frontier: [...rows, ...extra('Claude Z Flash 1017', 'Anthropic', 45), ...extra('Claude Z Flash 1214', 'Anthropic', 45)] });
   assert.deepEqual(data.models.filter((m) => m.name.startsWith('Claude Z')).map((m) => [m.id, m.name]), [['claude-z-flash-1214', 'Claude Z Flash']]);

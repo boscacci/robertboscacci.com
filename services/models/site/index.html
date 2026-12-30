@@ -13,13 +13,13 @@
 <main>
   <section class="hero">
     <div>
-      <div class="dial" id="dial"><canvas></canvas><svg role="img"></svg><div class="read"><span id="read-top"></span><b id="read-big"></b><span id="read-unit"></span><span id="read-more"></span></div><button type="button" id="start" hidden>Replay</button></div>
+      <div class="dial" id="dial"><canvas tabindex="0" role="slider" aria-label="Minutes on the clock" aria-valuemin="0"></canvas><svg aria-hidden="true"></svg><div class="read"><span id="read-top"></span><b id="read-big"></b><span id="read-unit"></span><span id="read-more"></span><button type="button" id="play" aria-label="Play"></button></div></div>
       <div class="card" id="card" hidden>
         <div class="who"><button type="button" id="prev" aria-label="Previous model">‹</button><p id="card-name" aria-live="polite"></p><button type="button" id="next" aria-label="Next model">›</button></div>
         <div class="levels" id="card-levels" role="group" aria-label="Reasoning level"></div>
         <dl><div><dt>Score</dt><dd id="card-score"></dd></div><div><dt>Cost a task</dt><dd id="card-cost"></dd></div><div><dt>Minutes</dt><dd id="card-time"></dd></div></dl>
       </div>
-      <p class="small">Each coin is one reasoning level. Its place on the clock is minutes per task, and a bigger coin costs more. Tap near one to see it.</p>
+      <p class="small">Each coin is one reasoning level, printed with its cost per task. Its place on the clock is how many minutes a task takes. Tap a coin, or drag the hand around.</p>
       <details class="small"><summary>How the dial works</summary><p id="timing"></p></details>
     </div>
     <div>

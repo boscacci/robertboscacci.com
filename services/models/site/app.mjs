@@ -17,7 +17,7 @@ const MEASURES = { // label, value, format, note, and the benchmark whose picks 
   game: ['GameBench 2', of('game'), one, 'GameBench 2 has models write programs that play strategy games against each other. Its score is relative to the field, out of 100, with the cost per program. It tests up to three levels per model.', 'game'],
   arc: ['ARC-AGI-2', (s) => s.arc, one, 'ARC-AGI-2 tests abstract puzzles, so it checks whether a level holds up outside coding. Out of 100; higher is better.'],
 };
-let data, model, by, picked, runs, lap, measure = 'score', focus = null, level = null, card = null, now = 0, frame = 0, paint = () => {};
+let data, model, by, picked, runs, lap, limit, measure = 'score', focus = null, level = null, card = null, now = 0, frame = 0, paint = () => {};
 const title = (s) => `${model.get(s.model).name} ${LEVELS[s.level]}`;
 const day = (iso, zone) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: zone });
 
@@ -34,15 +34,15 @@ function words() {
     const head = el('tr', undefined, 'tier'), th = el('th', TIERS[t.key][0]); th.colSpan = 4; th.scope = 'rowgroup'; th.append(el('small', TIERS[t.key][1])); head.append(th);
     return [head, ...t.ids.map((id) => {
       const s = by.get(id), tr = el('tr'), first = el('td'), on = runs.some((r) => r.id === s.model), name = el(on ? 'button' : 'span'); name.append(dot(model.get(s.model).maker), title(s)); first.append(name);
-      if (on) { name.type = 'button'; tr.className = 'go'; tr.onclick = () => { light(s.model, id); show(id); $('dial').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; }
+      if (on) { name.type = 'button'; tr.className = 'go'; tr.onclick = () => { show(id); $('dial').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; }
       tr.append(first, el('td', one(s[MAIN].score)), el('td', money(s[MAIN].cost)), el('td', s.time === null ? '–' : span(s.time, s))); return tr;
     })];
   }));
   $('legend').replaceChildren(...[...new Set(data.models.map((m) => m.maker))].sort().map((maker) => { const li = el('li'); li.append(dot(maker), maker); return li; }));
   $('how').textContent = 'Chosen again every morning from FrontierCode’s scores and costs, with one setting per maker in each group. Planners and everyday models must reach 60% of the top score, and quick ones a third of it. Everyday and quick models must cost no more than the typical setting, and quick ones must also be faster than it. Tap one to see it on the dial.';
   const rough = runs.filter((r) => r.levels.some((s) => s.rough)).map((r) => model.get(r.id).name);
-  const far = runs.flatMap((r) => r.levels).filter((s) => s.time > EDGE * lap).map((s) => `${title(s)} (${span(s.time, s)} min)`);
-  $('timing').textContent = `${runs.length} models at every reasoning level: today’s showcased ones, then the best value. A white ring marks a showcased level, or a model’s best level for its price. Scores and costs are from FrontierCode. One lap is ${lap} minutes. LiveBench times one level per model; the rest are estimated from tokens used and marked ~.${rough.length ? ` It hasn’t timed ${list(rough)} yet, so those times are rough guesses from the maker’s other models.` : ''}${far.length ? ` ${list(far)} ${far.length > 1 ? 'run' : 'runs'} off the dial.` : ''}`;
+  const far = runs.flatMap((r) => r.levels).filter((s) => s.time > limit).map((s) => `${title(s)} (${span(s.time, s)} min)`);
+  $('timing').textContent = `Today’s showcased models come first, then the best value. A filled coin is a showcased level, or a model’s best level for its price; the white one is in the panel. Coins that would overlap are nudged along their ring, so the panel has the exact minutes. Costs are from FrontierCode. LiveBench times one level per model; the rest are estimated from tokens used and marked ~.${rough.length ? ` It hasn’t timed ${list(rough)} yet, so those times are rough guesses from the maker’s other models.` : ''}${far.length ? ` Over ${limit} minutes, so only in the panel: ${list(far)}.` : ''}`;
   $('intro').textContent = 'The newest version of each model, at each level it offers. An underlined value is a level that nothing beats: no other setting scores as high for less on that benchmark. The last column is LiveBench, which tests each model at one level only.';
   $('fresh').textContent = `${Date.now() - new Date(data.checkedAt) > 50 * 3600e3 ? 'Updates have stopped; these are the last good numbers. ' : ''}Checked ${day(data.checkedAt, 'America/Los_Angeles')}, with LiveBench’s ${day(data.release, 'UTC')} release.`;
 }
@@ -69,77 +69,104 @@ function grid() {
 
 const light = (id, at = null) => { if (focus === id && level === at) return; focus = id; level = at; paint(); for (const g of $('map').querySelectorAll('g[data-model]')) { g.classList.toggle('dim', focus !== null && g.dataset.model !== focus); g.classList.toggle('lit', g.dataset.model === focus); } };
 // The dial: a hand sweeps one lap, and a coin lands on a model's ring as each of its reasoning levels finishes a task.
-const EDGE = .75; // no ring goes past three quarters of a lap; the names sit in the rest
+const tag = (v) => (v < .995 ? `${Math.max(1, Math.round(v * 100))}¢` : `$${v < 9.95 ? one(v) : Math.round(v)}`); // short enough to print on a coin
+// Slides coins along their ring just far enough that none overlap, moving each as little as possible.
+function spread(want, gaps) {
+  const offset = [0]; for (const g of gaps) offset.push(offset.at(-1) + g);
+  const pools = []; want.forEach((v, i) => { pools.push([v - offset[i], 1]); while (pools.length > 1 && pools.at(-2)[0] > pools.at(-1)[0]) { const [b, n] = pools.pop(), [a, m] = pools.pop(); pools.push([(a * m + b * n) / (m + n), m + n]); } });
+  return pools.flatMap(([v, n]) => Array(n).fill(v)).map((v, i) => v + offset[i]);
+}
 const brief = (n) => n.replace(/^(Claude|Gemini( \d+)?) /, '');
-const fit = (text, width) => { let t = text.textContent; while (t.length > 4 && text.getComputedTextLength() > width) { t = t.slice(0, -1).trimEnd(); text.textContent = `${t}…`; } };
+const fit = (text, width) => { let t = text.textContent; while (t.length > 4 && text.getComputedTextLength() > width) { t = t.slice(0, -1).replace(/[\s.]+$/, ''); text.textContent = `${t}…`; } };
 function dial() {
   const box = $('dial'), W = box.clientWidth, C = W / 2, small = W < 460, canvas = box.querySelector('canvas'), root = box.querySelector('svg'), g = canvas.getContext('2d'), scale = Math.min(3, devicePixelRatio || 1);
-  const rim = C - (small ? 14 : 20), outer = rim - (small ? 16 : 24), pitch = Math.min(34, (outer - (small ? 48 : 92)) / Math.max(1, runs.length - 1)), wide = pitch * .34, css = getComputedStyle(box), ink = (name) => css.getPropertyValue(name).trim();
-  canvas.width = canvas.height = Math.round(W * scale); root.replaceChildren(); root.setAttribute('viewBox', `${-C} ${-C} ${W} ${W}`);
-  root.setAttribute('aria-label', `Dial of minutes per task. ${runs.flatMap((r) => r.levels).map((s) => `${title(s)}: ${span(s.time, s)}`).join(', ')}.`);
+  const rim = C - (small ? 11 : 20), outer = rim - (small ? 17 : 24), pitch = Math.min(34, (outer - (small ? 44 : 98)) / Math.max(1, runs.length - 1)), css = getComputedStyle(box), ink = (name) => css.getPropertyValue(name).trim();
+  const tall = Math.min(20, pitch - 1), type = tall * .8, font = `600 ${type}px system-ui, sans-serif`;
+  canvas.width = canvas.height = Math.round(W * scale); root.replaceChildren(); root.setAttribute('viewBox', `${-C} ${-C} ${W} ${W}`); g.font = font;
   const turn = (m) => m / lap * Math.PI * 2, at = (r, m) => [r * Math.sin(turn(m)), -r * Math.cos(turn(m))];
-  for (let i = 1; i <= 6; i++) { const [x, y] = at(rim, i * lap / 6); svg(root, 'text', { class: 'num', x, y }, +(i * lap / 6).toFixed(1)); }
-  const coin = Math.min(12, pitch * .62) / Math.sqrt(Math.max(...runs.flatMap((r) => r.levels).map((s) => s[MAIN].cost)));
+  for (let m = 5; m <= lap; m += 5) { const [x, y] = at(rim, m); svg(root, 'text', { class: 'num', x, y }, m); }
   const rings = runs.map(({ id, levels, featured }, i) => {
-    const r = outer - i * pitch, { maker, name } = model.get(id), first = levels.filter((s) => featured.includes(s.id));
-    const ring = { id, r, first, hue: ink(`--${MAKERS.includes(maker) ? maker : 'other'}`), beads: levels.map((s) => ({ s, stop: Math.min(s.time, EDGE * lap), off: s.time > EDGE * lap, star: featured.includes(s.id), size: Math.max(small ? 2.8 : 3.4, coin * Math.sqrt(s[MAIN].cost)) })) };
-    if (!small) ring.name = svg(root, 'text', { class: 'name', x: -10, y: -r }, `${brief(name)} ${first.map((s) => s.level).join(', ')}`), fit(ring.name, Math.sqrt(rim ** 2 - r ** 2) - 14);
+    const r = outer - i * pitch, { maker, name } = model.get(id), beads = levels.filter((s) => s.time <= limit).sort((a, b) => a.time - b.time).map((s) => ({ s, star: featured.includes(s.id), text: tag(s[MAIN].cost) }));
+    for (const b of beads) b.wide = Math.max(tall, g.measureText(b.text).width + type * .7);
+    const minutes = (px) => px / r / Math.PI / 2 * lap, gaps = beads.slice(1).map((b, j) => minutes((b.wide + beads[j].wide) / 2 + 2)), stops = spread(beads.map((b) => b.s.time), gaps);
+    beads.forEach((b, j) => { b.stop = Math.max(stops[j], j ? beads[j - 1].stop + gaps[j - 1] : minutes(b.wide / 2 + 2)); }); // the first clears the start line
+    const ring = { id, r, beads, main: Math.max(...beads.filter((b) => b.star).map((b) => b.stop)), end: beads.at(-1).stop, hue: ink(`--${MAKERS.includes(maker) ? maker : 'other'}`) };
+    ring.name = svg(root, 'text', { class: 'name', x: small ? -6 : -10, y: -r }, brief(name)); ring.name.style.fontSize = `${Math.min(12, tall * .9)}px`; fit(ring.name, Math.sqrt(rim ** 2 - r ** 2) - 14);
     return ring;
   });
-  const beads = rings.flatMap((r) => r.beads), last = Math.max(...beads.filter((b) => !b.off).map((b) => b.s.time));
+  const beads = rings.flatMap((r) => r.beads.map((b) => Object.assign(b, { r: r.r, model: r.id, at: at(r.r, b.stop) }))), hole = rings.at(-1).r - pitch * .8;
   const arc = (r, from, to) => { g.beginPath(); g.arc(0, 0, r, from - Math.PI / 2, to - Math.PI / 2); };
   paint = () => {
-    const t = now, rest = t >= lap, chosen = rings.find((r) => r.id === focus);
-    g.setTransform(scale, 0, 0, scale, C * scale, C * scale); g.clearRect(-C, -C, W, W);
+    const t = now, rest = t >= limit, chosen = rings.find((r) => r.id === focus);
+    g.setTransform(scale, 0, 0, scale, C * scale, C * scale); g.clearRect(-C, -C, W, W); g.globalAlpha = 1;
     const face = g.createRadialGradient(0, -C * .3, C * .1, 0, 0, C); face.addColorStop(0, ink('--glass')); face.addColorStop(1, ink('--face')); g.fillStyle = face; g.beginPath(); g.arc(0, 0, C - 1, 0, 7); g.fill();
-    const ticks = lap <= 120 ? lap : 60; g.lineCap = 'butt';
-    for (let i = 0; i < ticks; i++) if (i % (ticks / 6) && (small || i / ticks < .92 || i / ticks > .97)) { // clear of the longest name
-      const major = !(i % 5), a = at(rim + 4, i * lap / ticks), b = at(rim - (major ? 5 : 1), i * lap / ticks); g.strokeStyle = ink(major ? '--muted' : '--line'); g.lineWidth = 1; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+    g.lineCap = 'butt'; g.lineWidth = 1; g.strokeStyle = ink('--line');
+    for (let i = 0; i < lap; i++) if (i % 5) { const a = at(rim + 4, i), b = at(rim - 1, i); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
     if (!rest) { // the light the hand leaves behind it
-      const tail = Math.min(turn(t), .9), glow = g.createConicGradient(turn(t) - Math.PI / 2 - tail, 0, 0); glow.addColorStop(0, '#ffffff00'); glow.addColorStop(tail / Math.PI / 2, '#ffffff24'); glow.addColorStop(Math.min(1, tail / Math.PI / 2 + .0001), '#ffffff00');
-      g.fillStyle = glow; g.beginPath(); g.arc(0, 0, rim - 10, 0, 7); g.arc(0, 0, rings.at(-1).r - pitch, 7, 0, true); g.fill('evenodd');
+      const tail = Math.max(.001, Math.min(turn(t), .9)), glow = g.createConicGradient(turn(t) - Math.PI / 2 - tail, 0, 0); glow.addColorStop(0, '#ffffff00'); glow.addColorStop(tail / Math.PI / 2, '#ffffff24'); glow.addColorStop(Math.min(1, tail / Math.PI / 2 + .0001), '#ffffff00');
+      g.fillStyle = glow; g.beginPath(); g.arc(0, 0, rim - 10, 0, 7); g.arc(0, 0, hole, 7, 0, true); g.fill('evenodd');
     }
-    for (const ring of rings) {
-      const { r, hue, first, name } = ring, faded = chosen && chosen !== ring, end = Math.max(...ring.beads.map((b) => b.stop)), main = Math.max(...first.map((s) => Math.min(s.time, EDGE * lap)));
-      g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = ink('--line'); arc(r, 0, Math.PI * 1.5); g.stroke();
-      g.globalAlpha = faded ? .1 : .34; g.lineWidth = wide; g.strokeStyle = hue; arc(r, 0, turn(Math.min(t, end))); g.stroke(); // every level, dim
-      const bright = Math.max(.001, turn(Math.min(t, main))), fade = g.createConicGradient(-Math.PI / 2, 0, 0); fade.addColorStop(0, `${hue}30`); fade.addColorStop(Math.min(.999, bright / Math.PI / 2), hue);
-      g.globalAlpha = faded ? .16 : 1; g.strokeStyle = fade; arc(r, 0, bright); g.stroke(); // up to the featured level
-      for (const b of [...ring.beads].sort((p, q) => p.star - q.star)) { // featured coins on top
-        if (t < b.stop) continue;
-        const [x, y] = at(r, b.stop), here = !faded && chosen && level === b.s.id, since = (t - b.stop) / lap * 14, pop = rest || since >= 1 ? 1 : 1 + Math.sin(since * Math.PI) * .7; // coins land with a small bounce
-        const size = b.size * pop * (here ? 1.25 : 1);
-        g.shadowColor = hue; g.shadowBlur = (faded ? 0 : here ? 26 : b.star ? 14 : 0) * scale; g.fillStyle = b.off ? ink('--face') : hue; g.beginPath(); g.arc(x, y, size, 0, 7); g.fill(); g.shadowBlur = 0;
-        g.lineWidth = b.star || here ? 2 : 1.5; g.strokeStyle = b.star || here ? '#fff' : b.off ? hue : ink('--face'); g.beginPath(); g.arc(x, y, size + (b.star || here ? 1.5 : .5), 0, 7); g.stroke();
+    for (const { r, hue, name, id, main, end, beads: coins } of rings) {
+      const faded = chosen && chosen.id !== id;
+      g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = ink('--line'); arc(r, 0, turn(limit)); g.stroke();
+      g.globalAlpha = faded ? .08 : .3; g.lineWidth = tall * .4; g.strokeStyle = hue; arc(r, 0, turn(rest ? end : Math.min(t, end))); g.stroke(); // every level, dim
+      const bright = Math.max(.001, turn(rest ? main : Math.min(t, main))), fade = g.createConicGradient(-Math.PI / 2, 0, 0); fade.addColorStop(0, `${hue}30`); fade.addColorStop(Math.min(.999, bright / Math.PI / 2), hue);
+      g.globalAlpha = faded ? .12 : .8; g.strokeStyle = fade; arc(r, 0, bright); g.stroke(); // up to the featured level
+      for (const b of coins) {
+        if (!rest && t < b.stop) continue;
+        const here = b.s.id === card, since = (t - b.stop) / lap * 14, pop = rest || since >= 1 ? 1 : 1 + Math.sin(since * Math.PI) * .5; // coins land with a small bounce
+        g.save(); g.globalAlpha = faded ? .3 : 1; g.translate(...b.at); g.rotate(turn(b.stop) + (Math.cos(turn(b.stop)) < -.01 ? Math.PI : 0)); g.scale(pop, pop); // the price follows the ring, never upside down
+        g.shadowColor = here ? '#fff' : hue; g.shadowBlur = (faded ? 0 : here ? 12 : b.star ? 8 : 0) * scale; g.fillStyle = here ? '#fff' : b.star ? hue : ink('--face');
+        g.beginPath(); g.roundRect(-b.wide / 2, -tall / 2, b.wide, tall, tall / 2); g.fill(); g.shadowBlur = 0;
+        if (!b.star && !here) { g.lineWidth = 1; g.strokeStyle = hue; g.stroke(); }
+        g.fillStyle = b.star || here ? '#101012' : ink('--fg'); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b.text, 0, type * .06); g.restore();
       }
       name?.setAttribute('opacity', faded ? .3 : 1);
     }
-    g.globalAlpha = 1;
-    if (!rest) { const a = at(rings.at(-1).r - pitch, t), b = at(rim - 10, t); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.shadowColor = '#fff'; g.shadowBlur = 10 * scale; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.shadowBlur = 0; }
-    const s = chosen && (by.get(level) ?? chosen.first[0]), done = beads.filter((b) => t >= b.stop).length;
-    $('read-top').textContent = s ? brief(small ? model.get(s.model).name : title(s)) : rest ? `${runs.length} models` : small ? `${done} of ${beads.length}` : `${done} of ${beads.length} levels`;
-    $('read-big').textContent = s ? span(s.time, s) : rest ? String(beads.length) : one(Math.min(t, last)); $('read-unit').textContent = s || !rest ? 'minutes' : small ? 'levels' : 'reasoning levels';
-    $('read-more').textContent = s && !small ? `Scores ${one(s[MAIN].score)} for ${money(s[MAIN].cost)}` : '';
+    g.globalAlpha = 1; { // the hand, with a knob to grab
+      const a = at(hole, t), b = at(rim - 10, t), k = at(rim, t); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.shadowColor = '#fff'; g.shadowBlur = (rest ? 0 : 10) * scale; g.globalAlpha = rest ? .45 : 1; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.shadowBlur = 0;
+      g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(...k, small ? 8 : 9, 0, 7); g.fill();
+    }
+    const s = chosen && by.get(level ?? chosen.beads.find((b) => b.star).s.id), done = rest ? beads.length : beads.filter((b) => t >= b.stop).length;
+    $('read-top').textContent = s ? brief(title(s)) : rest ? `${runs.length} models` : `${done} of ${beads.length} levels`;
+    $('read-big').textContent = small ? `${Math.round(t)} min` : s ? span(s.time, s) : rest ? String(beads.length) : one(t); $('read-unit').textContent = s || !rest ? 'minutes' : 'reasoning levels';
+    $('read-more').textContent = s ? `Scores ${one(s[MAIN].score)} for ${money(s[MAIN].cost)}` : '';
+    canvas.setAttribute('aria-valuenow', Math.round(t)); canvas.setAttribute('aria-valuetext', `${Math.round(t)} minutes, ${done} of ${beads.length} levels finished`);
   };
-  const spots = rings.flatMap((ring) => ring.beads.map((bead) => ({ id: bead.s.id, model: ring.id, at: at(ring.r, bead.stop) })));
-  box.onpointermove = box.onclick = (e) => { // the nearest coin wins, so a thumb doesn't have to hit one exactly
-    const b = box.getBoundingClientRect(), px = e.clientX - b.left - C, py = e.clientY - b.top - C, gap = (c) => Math.hypot(c.at[0] - px, c.at[1] - py), near = spots.reduce((p, q) => (gap(q) < gap(p) ? q : p));
-    if (Math.hypot(px, py) < rings.at(-1).r - pitch || gap(near) > 44) return light(null);
-    light(near.model, near.id); show(near.id);
+  canvas.setAttribute('aria-valuemax', limit);
+  // Drag anywhere to move the hand; the panel follows the last coin it passed. A tap picks the nearest coin, so a thumb doesn't have to hit one exactly.
+  const move = (to) => { play(false); now = Math.max(0, Math.min(limit, to)); const last = beads.filter((b) => b.stop <= now).sort((a, b) => b.stop - a.stop)[0]; if (last && now < limit) show(last.s.id); paint(); };
+  const place = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left - C, e.clientY - b.top - C]; };
+  const pick = ([x, y]) => { const gap = (b) => Math.hypot(b.at[0] - x, b.at[1] - y), near = beads.reduce((p, q) => (gap(q) < gap(p) ? q : p)); return Math.hypot(x, y) < hole || gap(near) > 44 ? null : near; };
+  let start = null, dragged = false;
+  box.onpointerdown = (e) => { if (e.button || e.target.closest('button')) return; start = [e.clientX, e.clientY]; dragged = false; box.setPointerCapture(e.pointerId); };
+  box.onpointermove = (e) => {
+    const [x, y] = place(e);
+    if (!start) { if (e.pointerType !== 'mouse') return; const near = pick([x, y]); light(near?.model ?? null, near?.s.id); if (near) show(near.s.id); return; }
+    const first = !dragged; if (first && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 7) return;
+    if (first) { dragged = true; light(null); box.classList.add('drag'); }
+    if (Math.hypot(x, y) < 12) return; // too close to the centre to have a direction
+    const to = ((Math.atan2(x, -y) / Math.PI / 2 + 1) % 1) * lap;
+    move(to > limit || (!first && Math.abs(to - now) > lap / 2) ? (first || now > limit / 2 ? limit : 0) : to); // the hand stops at each end instead of jumping across the top
   };
-  box.onpointerleave = (e) => { if (e.pointerType === 'mouse') light(null); }; paint();
+  box.onpointerup = (e) => { if (start && !dragged) { const near = pick(place(e)); if (near) show(near.s.id); } start = null; box.classList.remove('drag'); };
+  box.onpointercancel = () => { start = null; box.classList.remove('drag'); };
+  box.onpointerleave = (e) => { if (e.pointerType === 'mouse' && !start) light(null); };
+  canvas.onkeydown = (e) => { const to = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, Home: 0, End: limit }[e.key]; if (to !== undefined) { e.preventDefault(); move(to); } };
+  paint();
 }
 // The panel under the dial: one model at one level, with large buttons to change either.
 function show(id) {
   if (card === id) return; card = id; const s = by.get(id), run = runs.find((r) => r.id === s.model), i = runs.indexOf(run);
-  const go = (next) => { light(by.get(next).model, next); show(next); }, step = (n) => () => { const to = runs[(i + n + runs.length) % runs.length]; go(to.levels.find((l) => to.featured.includes(l.id)).id); };
+  const go = show, step = (n) => () => { const to = runs[(i + n + runs.length) % runs.length]; go(to.levels.find((l) => to.featured.includes(l.id)).id); };
   $('card').hidden = false; $('card-name').replaceChildren(dot(model.get(s.model).maker), model.get(s.model).name); $('prev').onclick = step(-1); $('next').onclick = step(1);
   $('card-levels').replaceChildren(...run.levels.map((l) => { const b = el('button', LEVELS[l.level]); b.type = 'button'; b.setAttribute('aria-pressed', l.id === id); b.onclick = () => { go(l.id); $('card-levels').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }; return b; }));
-  $('card-score').textContent = one(s[MAIN].score); $('card-cost').textContent = money(s[MAIN].cost); $('card-time').textContent = span(s.time, s); $('card-time').previousElementSibling.textContent = s.rough ? 'Minutes (rough)' : 'Minutes';
+  $('card-score').textContent = one(s[MAIN].score); $('card-cost').textContent = money(s[MAIN].cost); $('card-time').textContent = span(s.time, s); $('card-time').previousElementSibling.textContent = s.rough ? 'Minutes (rough)' : 'Minutes'; paint();
 }
-function sweep(ms) {
-  cancelAnimationFrame(frame); let from;
-  const tick = (time) => { from ??= time; now = Math.min(lap, (time - from) / ms * lap); paint(); if (now < lap) frame = requestAnimationFrame(tick); };
+function play(on, ms = 9000) { // from where the hand is, or from the top if it has finished
+  cancelAnimationFrame(frame); $('play').classList.toggle('on', on); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (!on) return;
+  if (now >= limit) now = 0; let last;
+  const tick = (time) => { now = Math.min(limit, now + (time - (last ?? time)) / ms * limit); last = time; paint(); if (now < limit) frame = requestAnimationFrame(tick); else play(false); };
   frame = requestAnimationFrame(tick);
 }
 
@@ -180,11 +207,11 @@ try {
   data = await response.json(); model = new Map(data.models.map((m) => [m.id, m])); by = new Map(data.settings.map((s) => [s.id, s])); picked = new Set(data.tiers.flatMap((t) => t.ids));
   runs = data.dial.map((d) => ({ id: d.model, featured: d.featured, levels: data.settings.filter((s) => s.model === d.model && s.time !== null && s[MAIN]) }));
   const reach = (r) => Math.max(...r.levels.filter((s) => r.featured.includes(s.id)).map((s) => s.time)); runs.sort((a, z) => reach(a) - reach(z)); // quickest outside, where close finishes have room
-  const need = Math.max(0, ...runs.flatMap((r) => r.levels).map((s) => s.time)) / EDGE; lap = [6, 12, 18, 24, 30, 36, 48, 60, 90].find((v) => v >= need) ?? 90; now = lap;
+  limit = data.limit ?? 35; lap = limit + 10; now = limit; // the names sit in the ten minutes left over
   words(); grid();
   if (runs.length) show((runs.flatMap((r) => r.levels).find((s) => s.id === data.tiers.find((t) => t.key === 'work').ids[0]) ?? runs[0].levels[0]).id);
   const watch = (box, draw) => { let width = 0; new ResizeObserver(() => { const w = box.clientWidth; if (w > 99 && w !== width) { const first = !width; width = w; draw(first); } }).observe(box); };
   watch($('map'), map);
-  if (runs.length) watch($('dial'), (first) => { dial(); if (first && !matchMedia('(prefers-reduced-motion: reduce)').matches) { $('start').hidden = false; $('start').onclick = (e) => { e.stopPropagation(); sweep(7000); }; sweep(4500); } });
+  if (runs.length) watch($('dial'), (first) => { dial(); if (first) { $('play').onclick = () => play(!$('play').classList.contains('on')); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play(true, 5000); } });
   else $('dial').parentElement.hidden = true;
 } catch (error) { console.error(error); $('lede').textContent = 'Today’s numbers didn’t load. Refresh the page to try again.'; }
