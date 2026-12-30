@@ -31,6 +31,7 @@ jobs:
       - run: npm run test:tags
       - run: npm run test:release
       - run: npm run test:howlong
+      - run: npm run test:models
       - run: npm test
       - run: npm run test:hub
       - run: npm audit --audit-level=high
