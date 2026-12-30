@@ -212,4 +212,5 @@ resource "aws_route53_record" "web" {
   }
 }
 output "function" { value = aws_lambda_function.updater.function_name }
+output "distribution" { value = aws_cloudfront_distribution.site.id }
 output "url" { value = "https://${local.host}" }

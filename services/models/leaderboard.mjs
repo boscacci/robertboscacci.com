@@ -1,11 +1,15 @@
-// Combines per-level benchmark results from Epoch AI's hub and LiveBench, and works out the picks.
+// Combines per-level benchmark results from several sites and works out the picks.
 import { inflateRawSync } from 'node:zlib';
 
 export const EPOCH = 'https://epoch.ai/data/benchmark_data.zip';
 export const LIVEBENCH = 'https://livebench.ai';
+export const FRONTIER = 'https://cognition.com/frontiercode';
+export const GAMEBENCH = 'https://huggingface.co/datasets/DuelLab/gamebench-2-results/resolve/main/leaderboard/reasoning-variants.json';
 export const LEVELS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 export const ALWAYS = ['Anthropic', 'Google', 'OpenAI', 'xAI'];
-export const WITHIN = 10; // a contender is within this many points of the top on both benchmarks
+export const WITHIN = 10; // a contender is within this many points of the top, on ARC-AGI-2 too where tested
+const BENCHMARKS = { frontier: 'FrontierCode', cursor: 'CursorBench', game: 'GameBench 2' };
+const RECENT = 180 * 86400e3; // older models are left out
 const FILES = { cursor: 'cursorbench_external.csv', arc: 'arc_agi_2_external.csv', names: 'model_metadata.csv' };
 const SUITES = ['design', 'research', 'browser', 'coding', 'long_agentic']; // LiveBench averages time over these
 const MAKERS = { 'Google DeepMind': 'Google', 'Meta AI': 'Meta' };
@@ -52,7 +56,14 @@ const number = (value) => (value === undefined || value.trim() === '' || !Number
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 const round = (v, n) => (v === null ? null : Number(v.toFixed(n)));
 const split = (id) => { const at = id.lastIndexOf('_'), level = id.slice(at + 1); return LEVELS.includes(level) ? { model: id.slice(0, at), level } : null; };
-const plain = (id) => id.replaceAll('.', '-'); // the sites write 5.6 and 5-6 for the same model
+const plain = (id) => id.toLowerCase().replace(/[. ]/g, '-'); // the sites write "Opus 5.6", "opus-5.6" and "opus-5-6" for the same model
+const makerOf = (name) => ({ claude: 'Anthropic', gemini: 'Google', gpt: 'OpenAI', grok: 'xAI' })[name.match(/^[a-z]+/i)?.[0].toLowerCase()] ?? null;
+const VERSION = /\bv?\d+(\.\d+)*\b/gi, family = (name) => name.replace(VERSION, '').replace(/[\s-]+/g, ' ').trim();
+const newer = (a, b) => { // compares "6.10" and "6.2" part by part
+  const [x, y] = [a, b].map((n) => (n.match(VERSION) ?? []).flatMap((v) => v.match(/\d+/g).map(Number)));
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+};
 
 export function latestRelease(bundle) {
   const dates = [...bundle.matchAll(/\[("20\d{6}"(?:,"20\d{6}")*)\]/g)].flatMap((m) => m[1].match(/\d{8}/g));
@@ -77,12 +88,43 @@ export function liveBench({ table: scores, categories, time, bundle }) {
   return results;
 }
 
+// The JSON object starting at `at`, found by matching braces outside strings.
+function objectAt(text, at) {
+  for (let i = at, depth = 0, quoted = false; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '\\') i++; else if (c === '"') quoted = false; }
+    else if (c === '"') quoted = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return JSON.parse(text.slice(at, i + 1));
+  }
+  return {};
+}
+// FrontierCode's page embeds its whole table, every model at every level, in the scripts that build it.
+export function frontierCode(html) {
+  const text = [...html.matchAll(/self\.__next_f\.push\(\[1,(".*?")\]\)<\/script>/gs)].map((m) => JSON.parse(m[1])).join(''), results = [];
+  for (const { index } of text.matchAll(/"data":\{/g)) {
+    for (const [name, byLevel] of Object.entries(objectAt(text, index + 7))) for (const [level, { main } = {}] of Object.entries(byLevel ?? {})) {
+      if (LEVELS.includes(level) && Number.isFinite(main?.new_score) && main.cost > 0) results.push({ name, level, maker: makerOf(name), score: main.new_score * 100, cost: main.cost, tokens: main.tokens ?? null });
+    }
+    if (results.length) return results;
+  }
+  throw new Error('No FrontierCode results found.');
+}
+export function gameBench(text) {
+  const results = JSON.parse(text).rows.flatMap((r) => {
+    const level = r.evaluated_setting_identity?.effective_request_value, cost = r.codegen_cost_usd?.mean;
+    return r.ranking_status === 'ranked' && LEVELS.includes(level) && Number.isFinite(r.score) && cost > 0 ? [{ name: r.model_display_name, level, maker: makerOf(r.model_display_name) ?? r.provider, score: r.score, cost, tokens: null }] : [];
+  });
+  if (!results.length) throw new Error('No GameBench 2 results found.');
+  return results;
+}
+
 export const beats = (a, b) => a.score >= b.score && a.cost <= b.cost && (a.score > b.score || a.cost < b.cost);
 
 export function choose(settings) {
   const highest = (key) => Math.max(...settings.map((s) => s[key] ?? -Infinity));
-  const near = (key) => { const floor = highest(key) - WITHIN - 1e-6; return (s) => s[key] !== null && s[key] >= floor; };
-  const pool = settings.filter(near('score')).filter(near('arc'));
+  const near = (key) => { const floor = highest(key) - WITHIN - 1e-6; return (s) => s[key] >= floor; }, held = near('arc');
+  const pool = settings.filter(near('score')).filter((s) => s.arc === null || held(s));
   if (!pool.length) throw new Error('No setting holds up on both benchmarks.');
   const best = (list, value) => list.reduce((a, b) => (value(b) > value(a) || (value(b) === value(a) && b.score > a.score) ? b : a));
   const fair = pool.filter((s) => !pool.some((o) => beats(o, s))); // beaten settings must not stretch the scales
@@ -98,40 +140,56 @@ export function choose(settings) {
   return { contenders: new Set(pool.map((s) => s.id)), picks: [...picks].map(([id, roles]) => ({ id, roles })) };
 }
 
-export function build({ cursor, arc, names }, live, release, now) {
-  const about = new Map(table(names, 'model_version', 'display_name', 'organization').map((r) => [r.model_version, r]));
-  const label = (r) => r.display_name.replace(/ \([^)]*\)$/, ''), second = new Map();
-  for (const r of table(arc, 'Model version', 'Score')) if (number(r.Score) !== null) second.set(r['Model version'], [...(second.get(r['Model version']) ?? []), number(r.Score) * 100]);
-  const all = new Map(), models = new Map();
-  for (const r of table(cursor, 'Model version', 'Score', 'Cost per task', 'Tokens per task')) {
-    const id = r['Model version'], parts = split(id), info = about.get(id), [score, cost] = [number(r.Score), number(r['Cost per task'])];
-    if (!parts || !info || score === null || !(cost > 0)) continue;
-    const third = live.get(`${plain(parts.model)}_${parts.level}`);
-    all.set(id, { id, ...parts, score: score * 100, cost, tokens: number(r['Tokens per task']), arc: second.has(id) ? mean(second.get(id)) : null, live: third?.score ?? null, minutes: third?.minutes ?? null });
-    models.set(parts.model, { id: parts.model, name: label(info), maker: MAKERS[info.organization] ?? info.organization });
+export function build({ cursor, arc, names }, { frontier, game }, live, release, now) {
+  const about = new Map(), second = new Map(), key = (id) => { const p = split(id); return p && `${plain(p.model)}_${p.level}`; };
+  for (const r of table(names, 'model_version', 'display_name', 'organization', 'date')) {
+    const id = plain(split(r.model_version)?.model ?? r.model_version);
+    if (!about.has(id)) about.set(id, { name: r.display_name.replace(/ \([^)]*\)$/, ''), maker: MAKERS[r.organization] ?? r.organization, date: Date.parse(r.date) });
   }
-  const settings = [...all.values()];
-  if (settings.length < 15) throw new Error(`Only ${settings.length} usable settings.`);
-  const { contenders, picks } = choose(settings);
-  const kept = [...models.values()].filter((m) => ALWAYS.includes(m.maker) || settings.some((s) => s.model === m.id && contenders.has(s.id)));
-  if (ALWAYS.filter((maker) => kept.some((m) => m.maker === maker)).length < 3) throw new Error('Most tracked makers are missing.');
-  if (kept.filter((m) => settings.filter((s) => s.model === m.id).length > 2).length < kept.length / 2) throw new Error('Most models are missing reasoning levels.');
-  const peak = (m) => Math.max(...settings.filter((s) => s.model === m.id).map((s) => s.score));
-  // tracked makers' models that LiveBench has tested but the per-level data does not cover yet
-  const covered = new Set([...models.keys()].map(plain));
-  const missing = [...new Set([...about].filter(([id, r]) => live.has(plain(id)) && !covered.has(plain(split(id)?.model ?? id)) && ALWAYS.includes(MAKERS[r.organization] ?? r.organization)).map(([, r]) => label(r)))].sort();
+  for (const r of table(arc, 'Model version', 'Score')) if (key(r['Model version']) && number(r.Score) !== null) second.set(key(r['Model version']), [...(second.get(key(r['Model version'])) ?? []), number(r.Score) * 100]);
+  const sources = { frontier, game, cursor: table(cursor, 'Model version', 'Score', 'Cost per task', 'Tokens per task').flatMap((r) => {
+    const parts = split(r['Model version']), info = parts && about.get(plain(parts.model)), [score, cost] = [number(r.Score), number(r['Cost per task'])];
+    return info && score !== null && cost > 0 ? [{ ...info, level: parts.level, score: score * 100, cost, tokens: number(r['Tokens per task']) }] : [];
+  }) };
+
+  const models = new Map(), all = new Map();
+  for (const bench of Object.keys(BENCHMARKS)) for (const { name, maker, level, score, cost, tokens } of sources[bench]) {
+    const model = plain(name), id = `${model}_${level}`, by = maker ?? about.get(model)?.maker, date = about.get(model)?.date;
+    // GameBench lists hundreds of models, so on its own it only counts for ones with a known recent date.
+    if (!by || (date ? now - date > RECENT : bench === 'game' && !models.has(model))) continue;
+    if (!models.has(model)) models.set(model, { id: model, name, maker: by });
+    const third = live.get(id);
+    if (!all.has(id)) all.set(id, { id, model, level, frontier: null, cursor: null, game: null, arc: second.has(id) ? mean(second.get(id)) : null, live: third?.score ?? null, minutes: third?.minutes ?? null });
+    all.get(id)[bench] ??= { score, cost, tokens };
+  }
+  const newest = new Map();
+  for (const m of models.values()) { const f = family(m.name); if (!newest.has(f) || newer(m.name, newest.get(f).name)) newest.set(f, m); }
+  const current = [...newest.values()], shown = new Set(current.map((m) => m.id)), settings = [...all.values()].filter((s) => shown.has(s.model));
+
+  const benchmarks = Object.entries(BENCHMARKS).map(([bench, name]) => {
+    const tested = settings.filter((s) => s[bench]).map((s) => ({ id: s.id, model: s.model, arc: s.arc, ...s[bench] })), per = Map.groupBy(tested, (s) => s.model);
+    const makers = new Set(current.filter((m) => per.has(m.id)).map((m) => m.maker));
+    if (tested.length < 15 || ALWAYS.filter((m) => makers.has(m)).length < 3 || [...per.values()].filter((l) => l.length > 2).length < per.size / 2) throw new Error(`${name} has too few usable results (${tested.length}).`);
+    const { contenders, picks } = choose(tested);
+    for (const s of tested) Object.assign(all.get(s.id)[bench], { score: round(s.score, 1), cost: round(s.cost, 4), beatenBy: tested.filter((o) => beats(o, s)).sort((a, b) => b.score - a.score).map((o) => o.id), contender: contenders.has(s.id) });
+    return { key: bench, name, picks, per };
+  });
+  const kept = current.filter((m) => ALWAYS.includes(m.maker) || settings.some((s) => s.model === m.id && benchmarks.some((b) => s[b.key]?.contender)));
+  const peak = (m, bench) => Math.max(...settings.filter((s) => s.model === m.id).map((s) => s[bench]?.score ?? -1));
+  kept.sort((a, b) => peak(b, 'frontier') - peak(a, 'frontier') || peak(b, 'game') - peak(a, 'game'));
+  const without = (has) => kept.filter((m) => !has(m)).map((m) => m.name).sort();
   return {
-    checkedAt: now.toISOString(), release: release.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3'), within: WITHIN, picks, missing,
-    models: kept.sort((a, b) => peak(b) - peak(a)),
+    checkedAt: now.toISOString(), release: release.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3'), within: WITHIN, models: kept,
+    benchmarks: benchmarks.map(({ per, ...b }) => ({ ...b, missing: without((m) => per.has(m.id)) })),
+    untested: without((m) => settings.some((s) => s.model === m.id && s.arc !== null)),
     settings: settings.filter((s) => kept.some((m) => m.id === s.model)).sort((a, b) => a.model.localeCompare(b.model) || LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level))
-      .map((s) => ({ ...s, score: round(s.score, 1), arc: round(s.arc, 1), live: round(s.live, 1), minutes: round(s.minutes, 1),
-        beatenBy: settings.filter((o) => beats(o, s)).sort((a, b) => b.score - a.score).map((o) => o.id), contender: contenders.has(s.id) })),
+      .map((s) => ({ ...s, arc: round(s.arc, 1), live: round(s.live, 1), minutes: round(s.minutes, 1) })),
   };
 }
 
 export async function collect(fetcher = fetch, now = new Date()) {
   const get = async (url) => {
-    const response = await fetcher(url, { headers: { 'user-agent': 'models.robertboscacci.com daily updater' }, signal: AbortSignal.timeout(30000) });
+    const response = await fetcher(url, { headers: { 'user-agent': 'model-leaderboard/1.0' }, signal: AbortSignal.timeout(30000) });
     if (!response.ok) throw new Error(`${url} returned ${response.status}`);
     return response;
   };
@@ -143,7 +201,10 @@ export async function collect(fetcher = fetch, now = new Date()) {
     const [scores, categories, time] = await Promise.all(['table.csv', 'categories.json', 'llm_time.csv'].map((f) => text(`/data/${release}/${f}`)));
     return { release, results: liveBench({ table: scores, categories: JSON.parse(categories), time, bundle }) };
   };
-  const [archive, live] = await Promise.all([get(EPOCH).then((r) => r.arrayBuffer()), readLive()]);
+  const [archive, live, frontier, game] = await Promise.all([
+    get(EPOCH).then((r) => r.arrayBuffer()), readLive(),
+    get(FRONTIER).then((r) => r.text()).then(frontierCode), get(GAMEBENCH).then((r) => r.text()).then(gameBench),
+  ]);
   const found = unzip(Buffer.from(archive), Object.values(FILES));
-  return build(Object.fromEntries(Object.entries(FILES).map(([key, path]) => [key, found[path]])), live.results, live.release, now);
+  return build(Object.fromEntries(Object.entries(FILES).map(([key, path]) => [key, found[path]])), { frontier, game }, live.results, live.release, now);
 }
