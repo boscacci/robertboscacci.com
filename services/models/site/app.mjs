@@ -19,7 +19,7 @@ const MEASURES = { // label, value, format, note, and the benchmark whose picks 
   game: ['GameBench 2', of('game'), one, 'Models write programs that play strategy games against each other. Score out of 100, relative to the other models, with cost per program.', 'game'],
   arc: ['ARC-AGI-2', (s) => s.arc, one, 'Abstract puzzles, not coding. Score out of 100.'],
 };
-let data, model, by, picked, runs, lap, limit, measure = 'score', focus = null, level = null, card = null, now = 0, frame = 0, paint = () => {};
+let data, model, by, picked, runs, lap, limit, measure = 'score', focus = null, level = null, card = null, now = 0, frame = 0, paint = () => {}, listed = []; // listed: each row in the groups with its minutes
 const title = (s) => `${model.get(s.model).name} ${LEVELS[s.level]}`;
 const day = (iso, zone) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: zone });
 
@@ -30,12 +30,12 @@ const TIERS = { // heading, what it's for, and how the opening line names it
   plan: ['Planning only', 'The highest scores, at any price', 'Plan with '], work: ['Everyday work', 'Strong scores at a moderate price', 'do most work with '], quick: ['Quick and cheap', 'The cheapest and fastest, for simple jobs', 'hand quick, cheap jobs to '],
 };
 function words() {
-  const tiers = data.tiers.filter((t) => t.ids.length);
+  const tiers = data.tiers.filter((t) => t.ids.length); listed = [];
   $('lede').replaceChildren(...tiers.flatMap((t, i) => [`${i ? `,${i === tiers.length - 1 ? ' and' : ''} ` : ''}${i ? TIERS[t.key][2] : TIERS[t.key][2][0].toUpperCase() + TIERS[t.key][2].slice(1)}`, el('b', title(by.get(t.ids[0])))]), '.');
   $('picks').replaceChildren(...tiers.flatMap((t) => {
     const head = el('tr', undefined, 'tier'), th = el('th'), more = t.more ?? [], open = el(more.length ? 'button' : 'span', TIERS[t.key][0]); th.colSpan = 4; th.scope = 'rowgroup'; th.append(open, el('small', TIERS[t.key][1])); head.append(th);
     const rows = [...t.ids, ...more].map((id) => {
-      const s = by.get(id), tr = el('tr'), first = el('td'), on = runs.some((r) => r.id === s.model), name = el(on ? 'button' : 'span'); name.append(dot(model.get(s.model).maker), title(s)); first.append(name); const from = Object.keys(s[MAIN].parts); if (from.length < 2) first.append(el('small', `Tested by ${PAIR[from[0]]} only`)); if (!on) first.append(el('small', 'Not on the clock'));
+      const s = by.get(id), tr = el('tr'); listed.push([tr, s.time]); const first = el('td'), on = runs.some((r) => r.id === s.model), name = el(on ? 'button' : 'span'); name.append(dot(model.get(s.model).maker), title(s)); first.append(name); const from = Object.keys(s[MAIN].parts); if (from.length < 2) first.append(el('small', `Tested by ${PAIR[from[0]]} only`)); if (!on) first.append(el('small', 'Not on the clock'));
       if (on) { name.type = 'button'; tr.className = 'go'; tr.onclick = () => { show(id); $('dial').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; }
       tr.append(first, el('td', one(s[MAIN].score)), el('td', money(s[MAIN].cost)), el('td', s.time === null ? '–' : `${span(s.time, s)} min`)); return tr;
     }), extra = rows.slice(t.ids.length);
@@ -126,7 +126,7 @@ function dial() {
         g.globalAlpha = faded ? .25 : 1; g.fillStyle = here ? '#fff' : hue; g.beginPath(); g.arc(...b.at, size, 0, 7); g.fill();
         g.lineWidth = b.star || here ? 1.5 : 1; g.strokeStyle = b.star || here ? '#fff' : ink('--face'); g.beginPath(); g.arc(...b.at, size + (b.star || here ? 1.5 : .5), 0, 7); g.stroke();
       }
-      name?.setAttribute('opacity', faded ? .3 : 1);
+      name?.setAttribute('opacity', faded || (!rest && !coins.some((b) => t >= b.stop)) ? .3 : 1);
     }
     g.globalAlpha = 1; { // the hand, with a knob to grab
       const a = at(hole, t), b = at(rim - 10, t), k = at(rim, t); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.shadowColor = '#fff'; g.shadowBlur = (rest ? 0 : 10) * scale; g.globalAlpha = rest ? .45 : 1; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.shadowBlur = 0;
@@ -138,6 +138,7 @@ function dial() {
       g.fillStyle = '#101012'; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + type * .06);
     }
     g.globalAlpha = 1;
+    for (const [tr, time] of listed) tr.classList.toggle('late', !rest && time > t); // slower than the hand, so greyed out
     const s = chosen && by.get(level ?? chosen.beads.find((b) => b.star).s.id), done = rest ? beads.length : beads.filter((b) => t >= b.stop).length;
     $('read-top').textContent = s ? brief(title(s)) : rest ? `${runs.length} models` : `${done} of ${beads.length} levels`;
     $('read-big').textContent = small ? `${Math.round(t)} min` : s ? span(s.time, s) : rest ? String(beads.length) : one(t); $('read-unit').textContent = s || !rest ? 'minutes' : 'reasoning levels';
@@ -149,11 +150,12 @@ function dial() {
   const move = (to) => { play(false); now = Math.max(0, Math.min(limit, to)); const last = beads.filter((b) => b.stop <= now).sort((a, b) => b.stop - a.stop)[0]; if (last && now < limit) show(last.s.id); paint(); };
   const place = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left - C, e.clientY - b.top - C]; };
   const pick = ([x, y]) => { const price = tags.find((t) => Math.abs(t.x - x) < t.w / 2 && Math.abs(t.y - y) < t.h / 2); if (price) return price.b; const gap = (b) => Math.hypot(b.at[0] - x, b.at[1] - y), near = beads.reduce((p, q) => (gap(q) < gap(p) ? q : p)); return Math.hypot(x, y) < hole || gap(near) > 44 ? null : near; };
-  let start = null, dragged = false;
-  box.onpointerdown = (e) => { if (e.button || e.target.closest('button')) return; start = [e.clientX, e.clientY]; dragged = false; box.setPointerCapture(e.pointerId); };
+  let start = null, dragged = false, wait = 0, aim, spot = null; const calm = () => { clearTimeout(wait); aim = undefined; };
+  box.onpointerdown = (e) => { if (e.button || e.target.closest('button')) return; calm(); start = [e.clientX, e.clientY]; dragged = false; box.setPointerCapture(e.pointerId); };
   box.onpointermove = (e) => {
     const [x, y] = place(e);
-    if (!start) { if (e.pointerType !== 'mouse') return; const near = pick([x, y]); light(near?.model ?? null, near?.s.id); if (near) show(near.s.id); return; }
+    if (!start) { if (e.pointerType !== 'mouse') return; const near = pick([x, y]), still = !spot || (spot[0] === e.screenX && spot[1] === e.screenY); spot = [e.screenX, e.screenY]; light(near?.model ?? null, near?.s.id);
+      if (!still && near?.s.id !== aim) { clearTimeout(wait); aim = near?.s.id; if (near) wait = setTimeout(show, 300, aim); } return; } // the panel changes only when the mouse settles on a dot, not when it passes over or the page scrolls under it
     const first = !dragged; if (first && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 7) return;
     if (first) { dragged = true; light(null); box.classList.add('drag'); }
     if (Math.hypot(x, y) < 12) return; // too close to the centre to have a direction
@@ -162,7 +164,7 @@ function dial() {
   };
   box.onpointerup = (e) => { if (start && !dragged) { const near = pick(place(e)); if (near) show(near.s.id); } start = null; box.classList.remove('drag'); };
   box.onpointercancel = () => { start = null; box.classList.remove('drag'); };
-  box.onpointerleave = (e) => { if (e.pointerType === 'mouse' && !start) light(null); };
+  box.onpointerleave = (e) => { if (e.pointerType === 'mouse' && !start) { calm(); spot = null; light(null); } };
   canvas.onkeydown = (e) => { const to = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, Home: 0, End: limit }[e.key]; if (to !== undefined) { e.preventDefault(); move(to); } };
   paint();
 }
