@@ -60,7 +60,7 @@ test('lists every reasoning level of each model', () => {
 });
 test('joins every source to the exact level', () => {
   const data = make(), result = { score: 64, cost: 16, tokens: 5000, beatenBy: ['gpt-6-3-b_max', 'gpt-6-3-b_xhigh'], contender: true };
-  assert.deepEqual(find(data, 'claude-a-5-6_max'), { id: 'claude-a-5-6_max', model: 'claude-a-5-6', level: 'max', frontier: result, cursor: result, game: { ...result, cost: .16, tokens: null }, arc: 90, live: 90, minutes: 10, time: 10, rough: false });
+  assert.deepEqual(find(data, 'claude-a-5-6_max'), { id: 'claude-a-5-6_max', model: 'claude-a-5-6', level: 'max', average: { score: 64, cost: 16, parts: { frontier: 64, cursor: 64 }, beatenBy: result.beatenBy, contender: true }, frontier: result, cursor: result, game: { ...result, cost: .16, tokens: null }, arc: 90, live: 90, minutes: 10, time: 10, rough: false });
   assert.equal(find(data, 'claude-a-5-6_high').live, null, 'LiveBench only tested max');
 });
 test('shows a new model at every level although CursorBench has not tested it', () => {
@@ -68,8 +68,28 @@ test('shows a new model at every level although CursorBench has not tested it', 
   const data = make(files(), { frontier: [...rows, ...sol, ...helium], game: [...rows, ...helium] });
   assert.deepEqual(data.settings.filter((s) => s.model === 'gpt-6-2-sol').map((s) => [s.level, s.frontier.score, s.cursor, s.game]), levels.map((l) => [l, 45, null, null]));
   assert.equal(find(data, 'gemini-helium_xhigh').game.score, 40);
-  assert.deepEqual(data.benchmarks.map((b) => [b.key, b.missing]), [['frontier', []], ['cursor', ['GPT-6.2 Sol', 'Gemini Helium']], ['game', ['GPT-6.2 Sol']]]);
+  assert.deepEqual(data.benchmarks.map((b) => [b.key, b.missing]), [['average', []], ['frontier', []], ['cursor', ['GPT-6.2 Sol', 'Gemini Helium']], ['game', ['GPT-6.2 Sol']]]);
   assert.deepEqual(data.untested, ['GPT-6.2 Sol', 'Gemini Helium'], 'no ARC-AGI-2 result yet');
+});
+test('averages FrontierCode and CursorBench after putting them on one scale', () => {
+  const wider = (edit = (r) => r) => files((list) => list.map((r) => edit({ ...r, score: 40 + r.score / 2, cost: r.cost * 3 })));
+  const same = make(wider()); // CursorBench scores higher and costs more throughout, but agrees on the order
+  for (const s of same.settings) assert.deepEqual([s.average.score, s.average.cost], [s.frontier.score, s.frontier.cost]);
+  const split = make(wider((r) => (r.name === 'Grok D' ? { ...r, score: r.score + 10, cost: r.cost * 4 } : r))), grok = find(split, 'grok-d_max');
+  assert.ok(grok.average.score > grok.frontier.score + 5 && grok.average.score < grok.frontier.score + 15, 'a better CursorBench result lifts the average');
+  assert.ok(grok.average.cost > grok.frontier.cost * 1.3);
+  for (const { average: { score, parts } } of split.settings) assert.ok(Math.abs((parts.frontier + parts.cursor) / 2 - score) <= .1, 'the two parts shown really average to the score');
+});
+test('a model only one benchmark has tested keeps that score, unpenalised', () => {
+  const data = make(files((list) => list.map((r) => ({ ...r, score: 40 + r.score / 2 }))), { frontier: [...rows, ...extra('GPT-6.2 Sol', 'OpenAI', 45)] }), sol = find(data, 'gpt-6-2-sol_max');
+  assert.deepEqual([sol.average.score, sol.average.cost, sol.average.parts], [45, 1, { frontier: 45 }]);
+});
+test('refuses to average benchmarks that share too few settings', () => {
+  assert.throws(() => make(files((list) => list.map((r) => ({ ...r, id: r.id.replace(/_(?!max)/, 'x_') })))), /CursorBench/);
+});
+test('averages the two token counts when estimating time', () => {
+  const data = make(files((list) => list.map((r) => (r.level === 'low' ? { ...r, tokens: r.tokens * 4 } : r))));
+  assert.equal(find(data, 'claude-a-5-6_low').time, 4, 'a fifth of the tokens on one and four fifths on the other');
 });
 test('estimates time at untested levels from the tokens each one uses', () => {
   const data = make();
@@ -110,7 +130,7 @@ test('a new version replaces the old one only once it has FrontierCode results',
   assert.deepEqual(make(files(), { game: [...rows, ...next] }).models.filter((m) => m.maker === 'OpenAI').map((m) => m.name), ['GPT-6.3 B']);
   assert.deepEqual(make(files(), { frontier: [...rows, ...next], game: rows }).models.filter((m) => m.maker === 'OpenAI').map((m) => m.name), ['GPT-6.4 B']);
 });
-const setting = (id, score, cost, time, rough = false) => ({ id, model: id.split('_')[0], level: id.split('_')[1], time, rough, frontier: { score, cost } });
+const setting = (id, score, cost, time, rough = false) => ({ id, model: id.split('_')[0], level: id.split('_')[1], time, rough, average: { score, cost } });
 const makers = new Map([['opus', 'A'], ['sonnet', 'A'], ['sol', 'O'], ['astra', 'O'], ['helium', 'G'], ['fresh', 'X'], ['weak', 'X']]);
 const field = [setting('opus_low', 56, 1.3, 3), setting('opus_max', 58, 12, 35), setting('sonnet_low', 42, .5, 2.5), setting('sol_low', 33, .4, 3), setting('sol_max', 44, 1.3, 12), setting('astra_max', 45, 5, 29), setting('helium_low', 22, .6, 3), setting('helium_max', 37, 1.4, 8), setting('weak_max', 5, .01, 1)];
 test('showcases planners, workhorses and quick cheap settings, one per maker in each', () => {
@@ -179,7 +199,7 @@ test('collects from every site without naming the site’s owner', async () => {
   const f = files(), archive = zip({ 'cursorbench_external.csv': f.cursor, 'arc_agi_2_external.csv': f.arc, 'model_metadata.csv': f.names }), agents = new Set();
   const data = await collect(async (url, { headers }) => { agents.add(headers['user-agent']); return new Response(
     url.includes('cognition') ? frontierPage() : url.includes('gamebench') ? gameFile() : url.endsWith('.zip') ? archive : url.endsWith('table.csv') ? live.table : url.endsWith('llm_time.csv') ? live.time : url.endsWith('categories.json') ? JSON.stringify(live.categories) : url.endsWith('.js') ? live.bundle : '<script src="./static/js/main.abc.js">'); }, now);
-  assert.equal(data.release, '2026-12-16'); assert.equal(data.benchmarks.length, 3);
+  assert.equal(data.release, '2026-12-16'); assert.equal(data.benchmarks.length, 4, 'three benchmarks and the average');
   assert.deepEqual([...agents], ['model-leaderboard/1.0']);
   assert.equal(latestRelease(live.bundle), '20261216');
   assert.throws(() => latestRelease('nothing'));

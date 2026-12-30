@@ -19,6 +19,7 @@
         <div class="who"><button type="button" id="prev" aria-label="Previous model">‹</button><p id="card-name" aria-live="polite"></p><button type="button" id="next" aria-label="Next model">›</button></div>
         <div class="levels" id="card-levels" role="group" aria-label="Reasoning level"></div>
         <dl><div><dt>Score</dt><dd id="card-score"></dd></div><div><dt>Cost a task</dt><dd id="card-cost"></dd></div><div><dt>Minutes</dt><dd id="card-time"></dd></div></dl>
+        <p class="small" id="card-from"></p>
       </div>
       <p class="small">Each coin is one reasoning level, placed at the minutes a task takes. A bigger coin costs more, and the top two in each group show their price. Tap a coin, or drag the hand around.</p>
       <details class="small"><summary>How the dial works</summary><p id="timing"></p></details>
@@ -33,7 +34,7 @@
   </section>
   <section>
     <h2>Score against cost</h2>
-    <p class="intro">FrontierCode score and cost per task. Each line runs from a model’s lowest reasoning level to its highest, and a solid dot is a level that nothing beats.</p>
+    <p class="intro">Average score and cost per task on FrontierCode and CursorBench. Each line runs from a model’s lowest reasoning level to its highest, and a solid dot is a level that nothing beats.</p>
     <div class="map" id="map"></div>
   </section>
   <section>
