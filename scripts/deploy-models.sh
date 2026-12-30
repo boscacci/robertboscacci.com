@@ -28,6 +28,8 @@ read -rp 'Apply this plan? Type yes: ' answer
 aws lambda invoke --function-name "$("$tf" -chdir=infra/models output -raw function)" --cli-read-timeout 100 "$work/result" >"$work/status"
 if grep -q FunctionError "$work/status"; then cat "$work/result" >&2; exit 1; fi
 cat "$work/result"; echo
+# The page and its data can change shape together, so drop cached copies of both.
+aws cloudfront create-invalidation --distribution-id "$("$tf" -chdir=infra/models output -raw distribution)" --paths '/*' --query Invalidation.Status --output text
 url=$("$tf" -chdir=infra/models output -raw url)
 for _ in {1..20}; do
   if curl -fsS --max-time 10 "$url/data.json" 2>/dev/null | grep -q '"checkedAt"'; then echo "Live: $url"; exit; fi
