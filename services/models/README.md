@@ -17,6 +17,8 @@ FrontierCode supplies the chart, the picks and the main table because it adds ne
 - **Beaten:** another setting scores at least as high for no more money on the same benchmark, and is better on one of the two.
 - **Shown:** the newest version in each Anthropic, Google, OpenAI and xAI family, if released in the last 180 days, plus other makers' contenders. A model that only GameBench 2 lists needs a release date in Epoch's metadata.
 
+The dial shows LiveBench's minutes per task for each model at the level LiveBench tests, with a coin sized by FrontierCode's cost at that same level.
+
 No source publishes time at every level for current models, so the page shows tokens instead, and LiveBench's minutes at the level it tests.
 
 **Licensing:** GameBench 2 and LiveBench are CC BY 4.0. FrontierCode, CursorBench and ARC-AGI-2 publish no reuse licence for their scores; the page credits and links them. Epoch's own results are CC BY 4.0, but its hub says third-party results keep their original licensing. Cursor's and ARC Prize's own pages are not read, because their terms restrict automated access. Artificial Analysis results are deliberately not used.

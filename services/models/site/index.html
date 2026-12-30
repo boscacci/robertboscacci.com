@@ -11,17 +11,23 @@
 </head>
 <body>
 <main>
-  <header>
-    <h1>Models worth running</h1>
-    <p class="lede" id="lede">Loading today’s numbers…</p>
-  </header>
   <section class="hero">
-    <figure><figcaption>FrontierCode score and cost per task, from each model’s lowest reasoning level to its highest</figcaption><div class="map" id="map"></div></figure>
     <div>
+      <div class="dial" id="dial"><canvas></canvas><svg role="img"></svg><div class="read"><span id="read-top"></span><b id="read-big"></b><span id="read-unit"></span><span id="read-more"></span></div><button type="button" id="start" hidden>Replay</button></div>
+      <p class="small" id="timing"></p>
+    </div>
+    <div>
+      <h1>Models worth running</h1>
+      <p class="lede" id="lede">Loading today’s numbers…</p>
       <table class="picks"><thead><tr><th>Pick</th><th>Score</th><th>Cost</th></tr></thead><tbody id="picks"></tbody></table>
       <ul class="legend" id="legend"></ul>
       <p class="small" id="how"></p>
     </div>
+  </section>
+  <section>
+    <h2>Score against cost</h2>
+    <p class="intro">FrontierCode score and cost per task. Each line runs from a model’s lowest reasoning level to its highest, and a solid dot is a level that nothing beats.</p>
+    <div class="map" id="map"></div>
   </section>
   <section>
     <h2>Every reasoning level</h2>
