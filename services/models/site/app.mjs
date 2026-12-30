@@ -42,7 +42,7 @@ function words() {
   $('how').textContent = 'Chosen again every morning from FrontierCode’s scores and costs, with one setting per maker in each group. Planners and everyday models must reach 60% of the top score, and quick ones a third of it. Everyday and quick models must cost no more than the typical setting, and quick ones must also be faster than it. Tap one to see it on the dial.';
   const rough = runs.filter((r) => r.levels.some((s) => s.rough)).map((r) => model.get(r.id).name);
   const far = runs.flatMap((r) => r.levels).filter((s) => s.time > limit).map((s) => `${title(s)} (${span(s.time, s)} min)`);
-  $('timing').textContent = `Today’s showcased models come first, then the best value. A filled coin is a showcased level, or a model’s best level for its price; the white one is in the panel. Coins that would overlap are nudged along their ring, so the panel has the exact minutes. Costs are from FrontierCode. LiveBench times one level per model; the rest are estimated from tokens used and marked ~.${rough.length ? ` It hasn’t timed ${list(rough)} yet, so those times are rough guesses from the maker’s other models.` : ''}${far.length ? ` Over ${limit} minutes, so only in the panel: ${list(far)}.` : ''}`;
+  $('timing').textContent = `Today’s showcased models come first, then the best value. A bigger coin costs more. A white ring marks a showcased level, or a model’s best level for its price, and the all-white coin is the one in the panel. The top two in each group show their price. Costs are from FrontierCode. LiveBench times one level per model; the rest are estimated from tokens used and marked ~.${rough.length ? ` It hasn’t timed ${list(rough)} yet, so those times are rough guesses from the maker’s other models.` : ''}${far.length ? ` Over ${limit} minutes, so only in the panel: ${list(far)}.` : ''}`;
   $('intro').textContent = 'The newest version of each model, at each level it offers. An underlined value is a level that nothing beats: no other setting scores as high for less on that benchmark. The last column is LiveBench, which tests each model at one level only.';
   $('fresh').textContent = `${Date.now() - new Date(data.checkedAt) > 50 * 3600e3 ? 'Updates have stopped; these are the last good numbers. ' : ''}Checked ${day(data.checkedAt, 'America/Los_Angeles')}, with LiveBench’s ${day(data.release, 'UTC')} release.`;
 }
@@ -69,32 +69,29 @@ function grid() {
 
 const light = (id, at = null) => { if (focus === id && level === at) return; focus = id; level = at; paint(); for (const g of $('map').querySelectorAll('g[data-model]')) { g.classList.toggle('dim', focus !== null && g.dataset.model !== focus); g.classList.toggle('lit', g.dataset.model === focus); } };
 // The dial: a hand sweeps one lap, and a coin lands on a model's ring as each of its reasoning levels finishes a task.
-const tag = (v) => (v < .995 ? `${Math.max(1, Math.round(v * 100))}¢` : `$${v < 9.95 ? one(v) : Math.round(v)}`); // short enough to print on a coin
-// Slides coins along their ring just far enough that none overlap, moving each as little as possible.
-function spread(want, gaps) {
-  const offset = [0]; for (const g of gaps) offset.push(offset.at(-1) + g);
-  const pools = []; want.forEach((v, i) => { pools.push([v - offset[i], 1]); while (pools.length > 1 && pools.at(-2)[0] > pools.at(-1)[0]) { const [b, n] = pools.pop(), [a, m] = pools.pop(); pools.push([(a * m + b * n) / (m + n), m + n]); } });
-  return pools.flatMap(([v, n]) => Array(n).fill(v)).map((v, i) => v + offset[i]);
-}
 const brief = (n) => n.replace(/^(Claude|Gemini( \d+)?) /, '');
 const fit = (text, width) => { let t = text.textContent; while (t.length > 4 && text.getComputedTextLength() > width) { t = t.slice(0, -1).replace(/[\s.]+$/, ''); text.textContent = `${t}…`; } };
 function dial() {
   const box = $('dial'), W = box.clientWidth, C = W / 2, small = W < 460, canvas = box.querySelector('canvas'), root = box.querySelector('svg'), g = canvas.getContext('2d'), scale = Math.min(3, devicePixelRatio || 1);
   const rim = C - (small ? 11 : 20), outer = rim - (small ? 17 : 24), pitch = Math.min(34, (outer - (small ? 44 : 98)) / Math.max(1, runs.length - 1)), css = getComputedStyle(box), ink = (name) => css.getPropertyValue(name).trim();
-  const tall = Math.min(20, pitch - 1), type = tall * .8, font = `600 ${type}px system-ui, sans-serif`;
+  const wide = pitch * .3, type = small ? 10.5 : 12, font = `600 ${type}px system-ui, sans-serif`, priced = new Set(data.tiers.flatMap((t) => t.ids.slice(0, 2)));
+  const coin = pitch * .5 / Math.sqrt(Math.max(...runs.flatMap((r) => r.levels).filter((s) => s.time <= limit).map((s) => s[MAIN].cost)));
   canvas.width = canvas.height = Math.round(W * scale); root.replaceChildren(); root.setAttribute('viewBox', `${-C} ${-C} ${W} ${W}`); g.font = font;
   const turn = (m) => m / lap * Math.PI * 2, at = (r, m) => [r * Math.sin(turn(m)), -r * Math.cos(turn(m))];
   for (let m = 5; m <= lap; m += 5) { const [x, y] = at(rim, m); svg(root, 'text', { class: 'num', x, y }, m); }
   const rings = runs.map(({ id, levels, featured }, i) => {
-    const r = outer - i * pitch, { maker, name } = model.get(id), beads = levels.filter((s) => s.time <= limit).sort((a, b) => a.time - b.time).map((s) => ({ s, star: featured.includes(s.id), text: tag(s[MAIN].cost) }));
-    for (const b of beads) b.wide = Math.max(tall, g.measureText(b.text).width + type * .7);
-    const minutes = (px) => px / r / Math.PI / 2 * lap, gaps = beads.slice(1).map((b, j) => minutes((b.wide + beads[j].wide) / 2 + 2)), stops = spread(beads.map((b) => b.s.time), gaps);
-    beads.forEach((b, j) => { b.stop = Math.max(stops[j], j ? beads[j - 1].stop + gaps[j - 1] : minutes(b.wide / 2 + 2)); }); // the first clears the start line
+    const r = outer - i * pitch, { maker, name } = model.get(id), beads = levels.filter((s) => s.time <= limit).sort((a, b) => a.time - b.time).map((s) => ({ s, stop: s.time, star: featured.includes(s.id), size: Math.max(small ? 2.4 : 3, coin * Math.sqrt(s[MAIN].cost)) }));
     const ring = { id, r, beads, main: Math.max(...beads.filter((b) => b.star).map((b) => b.stop)), end: beads.at(-1).stop, hue: ink(`--${MAKERS.includes(maker) ? maker : 'other'}`) };
-    ring.name = svg(root, 'text', { class: 'name', x: small ? -6 : -10, y: -r }, brief(name)); ring.name.style.fontSize = `${Math.min(12, tall * .9)}px`; fit(ring.name, Math.sqrt(rim ** 2 - r ** 2) - 14);
+    ring.name = svg(root, 'text', { class: 'name', x: small ? -6 : -10, y: -r }, brief(name)); ring.name.style.fontSize = `${Math.min(12, pitch * .85)}px`; fit(ring.name, Math.sqrt(rim ** 2 - r ** 2) - 14);
     return ring;
   });
-  const beads = rings.flatMap((r) => r.beads.map((b) => Object.assign(b, { r: r.r, model: r.id, at: at(r.r, b.stop) }))), hole = rings.at(-1).r - pitch * .8;
+  const beads = rings.flatMap((r) => r.beads.map((b) => Object.assign(b, { hue: r.hue, model: r.id, at: at(r.r, b.stop) }))), hole = rings.at(-1).r - pitch * .8;
+  const tags = []; // prices sit on their coins, or just above or below one when two would overlap
+  for (const b of beads.filter((b) => priced.has(b.s.id))) {
+    const text = money(b.s[MAIN].cost), w = g.measureText(text).width + type, h = type * 1.55, x = b.at[0] >= 0 ? Math.max(b.at[0], w / 2 + 2) : b.at[0];
+    const y = [0, -1, 1, -2, 2].map((n) => b.at[1] + n * (h + 1)).find((y) => !tags.some((t) => Math.abs(t.x - x) < (t.w + w) / 2 + 1 && Math.abs(t.y - y) < h + 1)) ?? b.at[1];
+    tags.push({ b, text, w, h, x, y });
+  }
   const arc = (r, from, to) => { g.beginPath(); g.arc(0, 0, r, from - Math.PI / 2, to - Math.PI / 2); };
   paint = () => {
     const t = now, rest = t >= limit, chosen = rings.find((r) => r.id === focus);
@@ -109,19 +106,21 @@ function dial() {
     for (const { r, hue, name, id, main, end, beads: coins } of rings) {
       const faded = chosen && chosen.id !== id;
       g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = ink('--line'); arc(r, 0, turn(limit)); g.stroke();
-      g.globalAlpha = faded ? .08 : .3; g.lineWidth = tall * .4; g.strokeStyle = hue; arc(r, 0, turn(rest ? end : Math.min(t, end))); g.stroke(); // every level, dim
+      g.globalAlpha = faded ? .08 : .3; g.lineWidth = wide; g.strokeStyle = hue; arc(r, 0, turn(rest ? end : Math.min(t, end))); g.stroke(); // every level, dim
       const bright = Math.max(.001, turn(rest ? main : Math.min(t, main))), fade = g.createConicGradient(-Math.PI / 2, 0, 0); fade.addColorStop(0, `${hue}30`); fade.addColorStop(Math.min(.999, bright / Math.PI / 2), hue);
       g.globalAlpha = faded ? .12 : .8; g.strokeStyle = fade; arc(r, 0, bright); g.stroke(); // up to the featured level
-      for (const b of coins) {
+      for (const b of [...coins].sort((p, q) => p.star - q.star)) { // featured coins on top
         if (!rest && t < b.stop) continue;
-        const here = b.s.id === card, since = (t - b.stop) / lap * 14, pop = rest || since >= 1 ? 1 : 1 + Math.sin(since * Math.PI) * .5; // coins land with a small bounce
-        g.save(); g.globalAlpha = faded ? .3 : 1; g.translate(...b.at); g.rotate(turn(b.stop) + (Math.cos(turn(b.stop)) < -.01 ? Math.PI : 0)); g.scale(pop, pop); // the price follows the ring, never upside down
-        g.shadowColor = here ? '#fff' : hue; g.shadowBlur = (faded ? 0 : here ? 12 : b.star ? 8 : 0) * scale; g.fillStyle = here ? '#fff' : b.star ? hue : ink('--face');
-        g.beginPath(); g.roundRect(-b.wide / 2, -tall / 2, b.wide, tall, tall / 2); g.fill(); g.shadowBlur = 0;
-        if (!b.star && !here) { g.lineWidth = 1; g.strokeStyle = hue; g.stroke(); }
-        g.fillStyle = b.star || here ? '#101012' : ink('--fg'); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b.text, 0, type * .06); g.restore();
+        const here = b.s.id === card, since = (t - b.stop) / lap * 14, pop = rest || since >= 1 ? 1 : 1 + Math.sin(since * Math.PI) * .7, size = b.size * pop * (here ? 1.25 : 1); // coins land with a small bounce
+        g.globalAlpha = faded ? .25 : 1; g.fillStyle = here ? '#fff' : hue; g.beginPath(); g.arc(...b.at, size, 0, 7); g.fill();
+        g.lineWidth = b.star || here ? 1.5 : 1; g.strokeStyle = b.star || here ? '#fff' : ink('--face'); g.beginPath(); g.arc(...b.at, size + (b.star || here ? 1.5 : .5), 0, 7); g.stroke();
       }
       name?.setAttribute('opacity', faded ? .3 : 1);
+    }
+    for (const { b, text, w, h, x, y } of tags) if (rest || t >= b.stop) {
+      const here = b.s.id === card; g.globalAlpha = chosen && chosen.id !== b.model ? .25 : 1;
+      g.shadowColor = '#000000b0'; g.shadowBlur = 5 * scale; g.fillStyle = here ? '#fff' : b.hue; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill(); g.shadowBlur = 0;
+      g.fillStyle = '#101012'; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + type * .06);
     }
     g.globalAlpha = 1; { // the hand, with a knob to grab
       const a = at(hole, t), b = at(rim - 10, t), k = at(rim, t); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.shadowColor = '#fff'; g.shadowBlur = (rest ? 0 : 10) * scale; g.globalAlpha = rest ? .45 : 1; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.shadowBlur = 0;
@@ -137,7 +136,7 @@ function dial() {
   // Drag anywhere to move the hand; the panel follows the last coin it passed. A tap picks the nearest coin, so a thumb doesn't have to hit one exactly.
   const move = (to) => { play(false); now = Math.max(0, Math.min(limit, to)); const last = beads.filter((b) => b.stop <= now).sort((a, b) => b.stop - a.stop)[0]; if (last && now < limit) show(last.s.id); paint(); };
   const place = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left - C, e.clientY - b.top - C]; };
-  const pick = ([x, y]) => { const gap = (b) => Math.hypot(b.at[0] - x, b.at[1] - y), near = beads.reduce((p, q) => (gap(q) < gap(p) ? q : p)); return Math.hypot(x, y) < hole || gap(near) > 44 ? null : near; };
+  const pick = ([x, y]) => { const price = tags.find((t) => Math.abs(t.x - x) < t.w / 2 && Math.abs(t.y - y) < t.h / 2); if (price) return price.b; const gap = (b) => Math.hypot(b.at[0] - x, b.at[1] - y), near = beads.reduce((p, q) => (gap(q) < gap(p) ? q : p)); return Math.hypot(x, y) < hole || gap(near) > 44 ? null : near; };
   let start = null, dragged = false;
   box.onpointerdown = (e) => { if (e.button || e.target.closest('button')) return; start = [e.clientX, e.clientY]; dragged = false; box.setPointerCapture(e.pointerId); };
   box.onpointermove = (e) => {
