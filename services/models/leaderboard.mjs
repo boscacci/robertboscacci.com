@@ -157,9 +157,12 @@ export function showcase(settings, makers, size = DIAL) {
     ['quick', (s) => s.cost <= cost && s.time !== null && !s.rough && s.time <= time, (s) => -Math.log(s.cost * s.time)], // the least cost and time
   ].map(([key, fits, value]) => {
     const best = new Map();
-    for (const s of pool.filter((s) => fits(s) && !used.has(s.id)).sort((a, b) => value(b) - value(a))) if (!best.has(makers.get(s.model))) best.set(makers.get(s.model), s.id);
+    const ranked = pool.filter(fits).sort((a, b) => value(b) - value(a));
+    for (const s of ranked) if (!used.has(s.id)) if (!best.has(makers.get(s.model))) best.set(makers.get(s.model), s.id);
     const ids = [...best.values()].slice(0, 3); for (const id of ids) used.add(id);
-    return { key, ids };
+    const seen = new Set(ranked.filter((s) => ids.includes(s.id)).map((s) => s.model)), more = []; // the next best models from any maker, for whoever opens the group
+    for (const s of ranked) if (ids.length + more.length < 5 && !seen.has(s.model)) { seen.add(s.model); more.push(s.id); }
+    return { key, ids, more };
   });
   const models = [...Map.groupBy(timed.filter((s) => s.time <= LIMIT), (s) => s.model)].map(([model, levels]) => ({ model, best: levels.reduce((a, b) => (worth(b) > worth(a) ? b : a)), featured: levels.filter((s) => used.has(s.id)).map((s) => s.id) }));
   models.sort((a, b) => !!b.featured.length - !!a.featured.length || worth(b.best) - worth(a.best));
@@ -226,7 +229,7 @@ export function build({ cursor, arc, names }, { frontier, game }, live, release,
     const base = timed.get(s.model), ratios = AVERAGED.filter((b) => s[b]?.tokens && base?.[b]?.tokens).map((b) => Math.log(s[b].tokens / base[b].tokens)), rates = usual.get(maker.get(s.model));
     s.time = s.minutes ?? (ratios.length ? base.minutes * Math.exp(mean(ratios)) : !base && rates && s.frontier?.tokens ? middle(rates) * s.frontier.tokens : null); s.rough = s.time !== null && !base;
   }
-  const { tiers, dial } = showcase(settings, maker), showcased = new Set([...tiers.flatMap((t) => t.ids.map((id) => all.get(id).model)), ...dial.map((d) => d.model)]);
+  const { tiers, dial } = showcase(settings, maker), showcased = new Set([...tiers.flatMap((t) => [...t.ids, ...t.more].map((id) => all.get(id).model)), ...dial.map((d) => d.model)]);
   const kept = current.filter((m) => showcased.has(m.id) || ALWAYS.includes(m.maker) || settings.some((s) => s.model === m.id && benchmarks.some((b) => s[b.key]?.contender)));
   const peak = (m, bench) => Math.max(...settings.filter((s) => s.model === m.id).map((s) => s[bench]?.score ?? -1));
   kept.sort((a, b) => peak(b, 'average') - peak(a, 'average') || peak(b, 'game') - peak(a, 'game'));

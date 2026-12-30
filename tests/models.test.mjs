@@ -134,11 +134,21 @@ const setting = (id, score, cost, time, rough = false) => ({ id, model: id.split
 const makers = new Map([['opus', 'A'], ['sonnet', 'A'], ['sol', 'O'], ['astra', 'O'], ['helium', 'G'], ['fresh', 'X'], ['weak', 'X']]);
 const field = [setting('opus_low', 56, 1.3, 3), setting('opus_max', 58, 12, 35), setting('sonnet_low', 42, .5, 2.5), setting('sol_low', 33, .4, 3), setting('sol_max', 44, 1.3, 12), setting('astra_max', 45, 5, 29), setting('helium_low', 22, .6, 3), setting('helium_max', 37, 1.4, 8), setting('weak_max', 5, .01, 1)];
 test('showcases planners, workhorses and quick cheap settings, one per maker in each', () => {
-  assert.deepEqual(showcase(field, makers).tiers, [
+  assert.deepEqual(showcase(field, makers).tiers.map(({ key, ids }) => ({ key, ids })), [
     { key: 'plan', ids: ['opus_max', 'astra_max', 'helium_max'] },
     { key: 'work', ids: ['opus_low', 'sol_max'] },
     { key: 'quick', ids: ['sol_low', 'sonnet_low', 'helium_low'] },
   ]);
+});
+test('each group lists the next best models from any maker, up to five in all, each model once', () => {
+  assert.deepEqual(showcase(field, makers).tiers.map((t) => t.more), [['sol_max', 'sonnet_low'], ['sonnet_low'], ['opus_low']]);
+  const crowd = ['p', 'q', 'r'].flatMap((m, i) => [setting(`${m}_low`, 50 - i, 3, 5), setting(`${m}_max`, 52 - i, 6, 9)]), plan = showcase([...field, ...crowd], new Map([...makers, ['p', 'A'], ['q', 'A'], ['r', 'A']])).tiers[0];
+  assert.deepEqual([plan.ids, plan.more], [['opus_max', 'astra_max', 'helium_max'], ['p_max', 'q_max']]);
+});
+test('the extra models in a group never change the dial, and their results are always published', () => {
+  assert.deepEqual(showcase(field, makers, 5).dial.find((d) => d.model === 'sonnet').featured, ['sonnet_low']);
+  const data = make(), known = new Set(data.settings.map((s) => s.id));
+  for (const t of data.tiers) { assert.ok(t.ids.length + t.more.length <= 5); for (const id of t.more) assert.ok(known.has(id), id); }
 });
 test('a rough time cannot make a model quick', () => {
   const quick = (rough) => showcase([...field, setting('fresh_low', 30, .1, .5, rough)], makers).tiers[2].ids;

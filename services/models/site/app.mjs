@@ -33,12 +33,17 @@ function words() {
   const tiers = data.tiers.filter((t) => t.ids.length);
   $('lede').replaceChildren(...tiers.flatMap((t, i) => [`${i ? `,${i === tiers.length - 1 ? ' and' : ''} ` : ''}${i ? TIERS[t.key][2] : TIERS[t.key][2][0].toUpperCase() + TIERS[t.key][2].slice(1)}`, el('b', title(by.get(t.ids[0])))]), '.');
   $('picks').replaceChildren(...tiers.flatMap((t) => {
-    const head = el('tr', undefined, 'tier'), th = el('th', TIERS[t.key][0]); th.colSpan = 4; th.scope = 'rowgroup'; th.append(el('small', TIERS[t.key][1])); head.append(th);
-    return [head, ...t.ids.map((id) => {
-      const s = by.get(id), tr = el('tr'), first = el('td'), on = runs.some((r) => r.id === s.model), name = el(on ? 'button' : 'span'); name.append(dot(model.get(s.model).maker), title(s)); first.append(name); const from = Object.keys(s[MAIN].parts); if (from.length < 2) first.append(el('small', `Tested by ${PAIR[from[0]]} only`));
+    const head = el('tr', undefined, 'tier'), th = el('th'), more = t.more ?? [], open = el(more.length ? 'button' : 'span', TIERS[t.key][0]); th.colSpan = 4; th.scope = 'rowgroup'; th.append(open, el('small', TIERS[t.key][1])); head.append(th);
+    const rows = [...t.ids, ...more].map((id) => {
+      const s = by.get(id), tr = el('tr'), first = el('td'), on = runs.some((r) => r.id === s.model), name = el(on ? 'button' : 'span'); name.append(dot(model.get(s.model).maker), title(s)); first.append(name); const from = Object.keys(s[MAIN].parts); if (from.length < 2) first.append(el('small', `Tested by ${PAIR[from[0]]} only`)); if (!on) first.append(el('small', 'Not on the clock'));
       if (on) { name.type = 'button'; tr.className = 'go'; tr.onclick = () => { show(id); $('dial').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; }
       tr.append(first, el('td', one(s[MAIN].score)), el('td', money(s[MAIN].cost)), el('td', s.time === null ? '–' : `${span(s.time, s)} min`)); return tr;
-    })];
+    }), extra = rows.slice(t.ids.length);
+    if (more.length) { // the caret opens the rest of the top five
+      const count = el('span', undefined, 'count'), set = (on) => { open.setAttribute('aria-expanded', on); count.textContent = on ? 'Show less' : `${more.length} more`; for (const r of extra) r.hidden = !on; };
+      open.type = 'button'; open.append(count); open.onclick = () => set(open.getAttribute('aria-expanded') !== 'true'); set(false);
+    }
+    return [head, ...rows];
   }));
   $('legend').replaceChildren(...[...new Set(data.models.map((m) => m.maker))].sort().map((maker) => { const li = el('li'); li.append(dot(maker), maker); return li; }));
   const rough = runs.filter((r) => r.levels.some((s) => s.rough)).map((r) => model.get(r.id).name);
