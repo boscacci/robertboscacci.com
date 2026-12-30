@@ -154,17 +154,17 @@ export function showcase(settings, makers, size = DIAL) {
   const tiers = [
     ['plan', (s) => s.score >= top * .6, (s) => s.score], // the highest score at any price
     ['work', (s) => s.score >= top * .6 && s.cost <= cost, worth], // the best value among strong settings that cost no more than most
-    ['quick', (s) => s.cost <= cost && s.time !== null && !s.rough && s.time <= time, (s) => -Math.log(s.cost * s.time)], // the least cost and time
-  ].map(([key, fits, value]) => {
+    ['quick', (s) => s.cost <= cost / 5 && s.time !== null && !s.rough && s.time <= time, (s) => -Math.log(s.cost * s.time), .2], // the least cost and time, in a far cheaper class with a lower bar for score
+  ].map(([key, fits, value, least]) => {
     const best = new Map();
-    const ranked = pool.filter(fits).sort((a, b) => value(b) - value(a));
+    const ranked = (least ? tested.filter((s) => s.score >= top * least) : pool).filter(fits).sort((a, b) => value(b) - value(a));
     for (const s of ranked) if (!used.has(s.id)) if (!best.has(makers.get(s.model))) best.set(makers.get(s.model), s.id);
     const ids = [...best.values()].slice(0, 3); for (const id of ids) used.add(id);
     const seen = new Set(ranked.filter((s) => ids.includes(s.id)).map((s) => s.model)), more = []; // the next best models from any maker, for whoever opens the group
     for (const s of ranked) if (ids.length + more.length < 5 && !seen.has(s.model)) { seen.add(s.model); more.push(s.id); }
     return { key, ids, more };
   });
-  const models = [...Map.groupBy(timed.filter((s) => s.time <= LIMIT), (s) => s.model)].map(([model, levels]) => ({ model, best: levels.reduce((a, b) => (worth(b) > worth(a) ? b : a)), featured: levels.filter((s) => used.has(s.id)).map((s) => s.id) }));
+  const models = [...Map.groupBy(tested.filter((s) => s.time !== null && s.time <= LIMIT && (s.score >= top / 3 || used.has(s.id))), (s) => s.model)].map(([model, levels]) => ({ model, best: levels.reduce((a, b) => (worth(b) > worth(a) ? b : a)), featured: levels.filter((s) => used.has(s.id)).map((s) => s.id) }));
   models.sort((a, b) => !!b.featured.length - !!a.featured.length || worth(b.best) - worth(a.best));
   return { tiers, dial: models.slice(0, size).map(({ model, best, featured }) => ({ model, featured: featured.length ? featured : [best.id] })) };
 }
