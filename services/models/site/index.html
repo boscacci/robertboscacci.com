@@ -18,28 +18,60 @@
       <div class="card" id="card" hidden>
         <div class="who"><button type="button" id="prev" aria-label="Previous model">‹</button><p id="card-name" aria-live="polite"></p><button type="button" id="next" aria-label="Next model">›</button></div>
         <div class="levels" id="card-levels" role="group" aria-label="Reasoning level"></div>
-        <dl><div><dt>Score</dt><dd id="card-score"></dd></div><div><dt>Cost a task</dt><dd id="card-cost"></dd></div><div><dt>Minutes</dt><dd id="card-time"></dd></div></dl>
+        <dl><div><dt>Score</dt><dd id="card-score"></dd></div><div><dt>Cost per task</dt><dd id="card-cost"></dd></div><div><dt>Time per task</dt><dd id="card-time"></dd></div></dl>
         <p class="small" id="card-from"></p>
       </div>
-      <p class="small">Each coin is one reasoning level, placed at the minutes a task takes. A bigger coin costs more, and the top two in each group show their price. Tap a coin, or drag the hand around.</p>
-      <details class="small"><summary>How the dial works</summary><p id="timing"></p></details>
+      <ul class="small">
+        <li><b>Each dot</b> is a model at one reasoning level. Tap it for details.</li>
+        <li><b>Further around the clock</b> means more minutes per task.</li>
+        <li><b>A bigger dot</b> costs more per task.</li>
+      </ul>
+      <details class="small"><summary>More about the clock</summary><ul id="timing"></ul></details>
     </div>
     <div>
       <h1>Models worth running</h1>
       <p class="lede" id="lede">Loading today’s numbers…</p>
-      <table class="picks"><thead><tr><th>Model and level</th><th>Score</th><th>Cost</th><th>Minutes</th></tr></thead><tbody id="picks"></tbody></table>
+      <table class="picks"><thead><tr><th>Model and level</th><th>Score</th><th>Cost</th><th>Time</th></tr></thead><tbody id="picks"></tbody></table>
       <ul class="legend" id="legend"></ul>
-      <p class="small" id="how"></p>
+      <h3>What the numbers mean</h3>
+      <ul class="small">
+        <li><b>Low to Max</b> is the reasoning level: how much the model thinks before it answers.</li>
+        <li><b>Score</b> is the average of two coding benchmarks, FrontierCode and CursorBench, out of 100.</li>
+        <li><b>Cost</b> is the average price of one task on those benchmarks.</li>
+        <li><b>Time</b> is the average minutes to finish one task on another benchmark, LiveBench. A ~ means it’s estimated.</li>
+      </ul>
+      <h3>How the picks are made</h3>
+      <ul class="small">
+        <li>They’re chosen again every morning from the latest results.</li>
+        <li>Each group has up to three picks, all from different companies.</li>
+        <li>Tap a pick to see its benchmark scores in the panel under the clock.</li>
+      </ul>
+      <details class="small"><summary>Exact rules</summary><ul>
+        <li><b>Planning only:</b> the highest scores. Picks need at least 60% of the top score.</li>
+        <li><b>Everyday work:</b> the best mix of score and cost. Picks need at least 60% of the top score and can’t cost more than the median.</li>
+        <li><b>Quick and cheap:</b> the lowest cost and time. Picks need at least a third of the top score and can’t be above the median for cost or time.</li>
+        <li><b>Adjusted scores:</b> CursorBench’s scores and costs run higher, so they’re converted to FrontierCode’s scale before averaging.</li>
+        <li><b>One benchmark only:</b> if just one has tested a model, its result is used alone and labeled.</li>
+      </ul></details>
     </div>
   </section>
   <section>
     <h2>Score against cost</h2>
-    <p class="intro">Average score and cost per task on FrontierCode and CursorBench. Each line runs from a model’s lowest reasoning level to its highest, and a solid dot is a level that nothing beats.</p>
+    <ul class="intro">
+      <li>Higher is a better score. Further left is cheaper.</li>
+      <li>Each line is one model, from its lowest reasoning level to its highest.</li>
+      <li>Solid dots are the best deals: nothing else scores as high for less.</li>
+      <li>Large dots are today’s picks.</li>
+    </ul>
     <div class="map" id="map"></div>
   </section>
   <section>
     <h2>Every reasoning level</h2>
-    <p class="intro" id="intro"></p>
+    <ul class="intro">
+      <li>Shows the newest version of each model. Choose what to compare.</li>
+      <li>Underlined values are the best deals: nothing else scores as high for less.</li>
+      <li>The last column is LiveBench’s own score. It tests each model at one level only.</li>
+    </ul>
     <div class="tabs" id="tabs" role="group" aria-label="Measure"></div>
     <div class="scroll"><table class="grid"><thead><tr id="head"></tr></thead><tbody id="grid"></tbody></table></div>
     <p class="small" id="note"></p>
