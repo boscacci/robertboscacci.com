@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateRawSync } from 'node:zlib';
-import { build, choose, collect, frontierCode, gameBench, latestRelease, liveBench, parseCsv, unzip } from '../services/models/leaderboard.mjs';
+import { build, choose, collect, curate, frontierCode, gameBench, latestRelease, liveBench, parseCsv, unzip } from '../services/models/leaderboard.mjs';
 
 // A small zip in the same layout as Epoch AI's download.
 function zip(files) {
@@ -59,7 +59,7 @@ test('lists every reasoning level of each model', () => {
 });
 test('joins every source to the exact level', () => {
   const data = make(), result = { score: 64, cost: 16, tokens: 5000, beatenBy: ['gpt-6-3-b_max', 'gpt-6-3-b_xhigh'], contender: true };
-  assert.deepEqual(find(data, 'claude-a-5-6_max'), { id: 'claude-a-5-6_max', model: 'claude-a-5-6', level: 'max', frontier: result, cursor: result, game: { ...result, cost: .16, tokens: null }, arc: 90, live: 90, minutes: 10 });
+  assert.deepEqual(find(data, 'claude-a-5-6_max'), { id: 'claude-a-5-6_max', model: 'claude-a-5-6', level: 'max', frontier: result, cursor: result, game: { ...result, cost: .16, tokens: null }, arc: 90, live: 90, minutes: 10, time: 10 });
   assert.equal(find(data, 'claude-a-5-6_high').live, null, 'LiveBench only tested max');
 });
 test('shows a new model at every level although CursorBench has not tested it', () => {
@@ -69,6 +69,23 @@ test('shows a new model at every level although CursorBench has not tested it', 
   assert.equal(find(data, 'gemini-helium_xhigh').game.score, 40);
   assert.deepEqual(data.benchmarks.map((b) => [b.key, b.missing]), [['frontier', []], ['cursor', ['GPT-6.2 Sol', 'Gemini Helium']], ['game', ['GPT-6.2 Sol']]]);
   assert.deepEqual(data.untested, ['GPT-6.2 Sol', 'Gemini Helium'], 'no ARC-AGI-2 result yet');
+});
+test('estimates time at untested levels from the tokens each one uses', () => {
+  const data = make();
+  assert.deepEqual(data.settings.filter((s) => s.model === 'claude-a-5-6').map((s) => [s.level, s.time, s.minutes]), [['low', 2, null], ['medium', 4, null], ['high', 6, null], ['xhigh', 8, null], ['max', 10, 10]]);
+  assert.equal(find(data, 'gpt-6-3-b_max').time, null, 'LiveBench has not timed this model at any level');
+});
+test('the dial holds the best models at every level and features the best value ones', () => {
+  const s = (model, level, score, cost, time) => ({ id: `${model}_${level}`, model, level, time, frontier: { score, cost } });
+  const all = [s('top', 'low', 56, 1.3, 3), s('top', 'max', 58, 12, 35), s('sol', 'low', 33, 1, 3), s('sol', 'max', 44, 1.3, 12), s('poor', 'low', 21, 4, 11), s('poor', 'max', 29, 14, 32), s('untimed', 'max', 57, .1, null)];
+  assert.deepEqual(curate(all, ['top_low', 'top_max'], 2), [{ model: 'top', featured: ['top_low', 'top_max'] }, { model: 'sol', featured: ['sol_max'] }]);
+  assert.deepEqual(curate(all, [], 9).map((d) => d.model), ['top', 'sol', 'poor'], 'a model nobody has timed cannot go on a clock');
+});
+test('the dial keeps the top scorers and the quickest models even when they are poor value', () => {
+  const s = (model, score, cost, time) => ({ id: `${model}_max`, model, level: 'max', time, frontier: { score, cost } });
+  const cheap = [1, 2, 3, 4].map((i) => s(`cheap${i}`, 50, .1 * i, 20)), got = curate([...cheap, s('strong', 60, 90, 60), s('quick', 40, 80, 1), s('quick-but-weak', 5, 80, .5)], [], 4).map((d) => d.model);
+  assert.ok(got.includes('strong') && got.includes('quick') && !got.includes('quick-but-weak'));
+  assert.equal(got.length, 4);
 });
 test('shows only the newest version in each family', () => {
   const data = make(files(), { frontier: [...rows, ...extra('GPT-6.10 B', 'OpenAI', 20), ...extra('GPT-6.2 B', 'OpenAI', 99)] });

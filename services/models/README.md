@@ -16,10 +16,8 @@ FrontierCode supplies the chart, the picks and the main table because it adds ne
 - **Best balance:** the contender with the highest combined position on score and cost (cost on a log scale), among those no other contender beats.
 - **Beaten:** another setting scores at least as high for no more money on the same benchmark, and is better on one of the two.
 - **Shown:** the newest version in each Anthropic, Google, OpenAI and xAI family, if released in the last 180 days, plus other makers' contenders. A model that only GameBench 2 lists needs a release date in Epoch's metadata.
-
-The dial shows LiveBench's minutes per task for each model at the level LiveBench tests, with a coin sized by FrontierCode's cost at that same level.
-
-No source publishes time at every level for current models, so the page shows tokens instead, and LiveBench's minutes at the level it tests.
+- **Time:** LiveBench times each model at one level. The other levels are estimates, marked ~: LiveBench's minutes scaled by the output tokens FrontierCode counts at each level. On December 30, 2026, GameBench 2's timings showed a level's time per token typically within 16% of the same model's top level, and FrontierCode's and CursorBench's token ratios agreed within 17%. In both checks about one in ten was off by nearly double.
+- **On the dial:** ten models at every level: the two top scorers, the two quickest that score at least half the top, then the best value. It rings today's picks, or each other model's best-value level.
 
 **Licensing:** GameBench 2 and LiveBench are CC BY 4.0. FrontierCode, CursorBench and ARC-AGI-2 publish no reuse licence for their scores; the page credits and links them. Epoch's own results are CC BY 4.0, but its hub says third-party results keep their original licensing. Cursor's and ARC Prize's own pages are not read, because their terms restrict automated access. Artificial Analysis results are deliberately not used.
 

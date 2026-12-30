@@ -9,6 +9,7 @@ export const LEVELS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max
 export const ALWAYS = ['Anthropic', 'Google', 'OpenAI', 'xAI'];
 export const WITHIN = 10; // a contender is within this many points of the top, on ARC-AGI-2 too where tested
 const BENCHMARKS = { frontier: 'FrontierCode', cursor: 'CursorBench', game: 'GameBench 2' };
+export const DIAL = 10; // models on the dial
 const RECENT = 180 * 86400e3; // older models are left out
 const FILES = { cursor: 'cursorbench_external.csv', arc: 'arc_agi_2_external.csv', names: 'model_metadata.csv' };
 const SUITES = ['design', 'research', 'browser', 'coding', 'long_agentic']; // LiveBench averages time over these
@@ -140,6 +141,21 @@ export function choose(settings) {
   return { contenders: new Set(pool.map((s) => s.id)), picks: [...picks].map(([id, roles]) => ({ id, roles })) };
 }
 
+// The models worth a ring on the dial: the two top scorers, the two quickest that score at least half the top, then the best value
+// (score and log cost weighed equally). Each features today's picks, or else its best-value level.
+export function curate(settings, picked, size = DIAL) {
+  const timed = settings.filter((s) => s.frontier && s.time !== null), models = Map.groupBy(timed, (s) => s.model); if (!timed.length) return [];
+  const scale = (value) => { const all = timed.map(value), low = Math.min(...all), span = Math.max(...all) - low || 1; return (s) => (value(s) - low) / span; };
+  const score = scale((s) => s.frontier.score), cost = scale((s) => -Math.log(s.frontier.cost)), worth = (s) => score(s) + cost(s), half = Math.max(...timed.map((s) => s.frontier.score)) / 2;
+  const rank = (value) => [...models].map(([model, levels]) => [model, Math.max(...levels.map(value))]).filter(([, v]) => v > -Infinity).sort((a, b) => b[1] - a[1]).map(([model]) => model);
+  const value = rank(worth), chosen = new Set([...rank((s) => s.frontier.score).slice(0, 2), ...rank((s) => (s.frontier.score >= half ? -s.time : -Infinity)).slice(0, 2), ...value]);
+  const kept = new Set([...chosen].slice(0, size));
+  return value.filter((model) => kept.has(model)).map((model) => {
+    const levels = models.get(model), today = levels.filter((s) => picked.includes(s.id));
+    return { model, featured: (today.length ? today : [levels.reduce((a, b) => (worth(b) > worth(a) ? b : a))]).map((s) => s.id) };
+  });
+}
+
 export function build({ cursor, arc, names }, { frontier, game }, live, release, now) {
   const about = new Map(), second = new Map(), key = (id) => { const p = split(id); return p && `${plain(p.model)}_${p.level}`; };
   for (const r of table(names, 'model_version', 'display_name', 'organization', 'date')) {
@@ -177,13 +193,19 @@ export function build({ cursor, arc, names }, { frontier, game }, live, release,
   const kept = current.filter((m) => ALWAYS.includes(m.maker) || settings.some((s) => s.model === m.id && benchmarks.some((b) => s[b.key]?.contender)));
   const peak = (m, bench) => Math.max(...settings.filter((s) => s.model === m.id).map((s) => s[bench]?.score ?? -1));
   kept.sort((a, b) => peak(b, 'frontier') - peak(a, 'frontier') || peak(b, 'game') - peak(a, 'game'));
+  // LiveBench times one level per model; a model's time per token barely changes between levels, so tokens scale it to the others.
+  for (const s of settings) {
+    const timed = settings.find((o) => o.model === s.model && o.minutes !== null && o.frontier?.tokens);
+    s.time = s.minutes ?? (timed && s.frontier?.tokens ? timed.minutes * s.frontier.tokens / timed.frontier.tokens : null);
+  }
   const without = (has) => kept.filter((m) => !has(m)).map((m) => m.name).sort();
   return {
     checkedAt: now.toISOString(), release: release.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3'), within: WITHIN, models: kept,
     benchmarks: benchmarks.map(({ per, ...b }) => ({ ...b, missing: without((m) => per.has(m.id)) })),
     untested: without((m) => settings.some((s) => s.model === m.id && s.arc !== null)),
+    dial: curate(settings.filter((s) => kept.some((m) => m.id === s.model)), benchmarks[0].picks.map((p) => p.id)),
     settings: settings.filter((s) => kept.some((m) => m.id === s.model)).sort((a, b) => a.model.localeCompare(b.model) || LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level))
-      .map((s) => ({ ...s, arc: round(s.arc, 1), live: round(s.live, 1), minutes: round(s.minutes, 1) })),
+      .map((s) => ({ ...s, arc: round(s.arc, 1), live: round(s.live, 1), minutes: round(s.minutes, 1), time: round(s.time, 1) })),
   };
 }
 
