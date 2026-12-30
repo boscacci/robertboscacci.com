@@ -10,6 +10,7 @@ export const ALWAYS = ['Anthropic', 'Google', 'OpenAI', 'xAI'];
 export const WITHIN = 10; // a contender is within this many points of the top, on ARC-AGI-2 too where tested
 const BENCHMARKS = { frontier: 'FrontierCode', cursor: 'CursorBench', game: 'GameBench 2' };
 export const DIAL = 10; // models on the dial
+export const LIMIT = 35; // minutes; slower levels are left off the dial
 const RECENT = 180 * 86400e3; // older models are left out
 const FILES = { cursor: 'cursorbench_external.csv', arc: 'arc_agi_2_external.csv', names: 'model_metadata.csv' };
 const SUITES = ['design', 'research', 'browser', 'coding', 'long_agentic']; // LiveBench averages time over these
@@ -159,7 +160,7 @@ export function showcase(settings, makers, size = DIAL) {
     const ids = [...best.values()].slice(0, 3); for (const id of ids) used.add(id);
     return { key, ids };
   });
-  const models = [...Map.groupBy(timed, (s) => s.model)].map(([model, levels]) => ({ model, best: levels.reduce((a, b) => (worth(b) > worth(a) ? b : a)), featured: levels.filter((s) => used.has(s.id)).map((s) => s.id) }));
+  const models = [...Map.groupBy(timed.filter((s) => s.time <= LIMIT), (s) => s.model)].map(([model, levels]) => ({ model, best: levels.reduce((a, b) => (worth(b) > worth(a) ? b : a)), featured: levels.filter((s) => used.has(s.id)).map((s) => s.id) }));
   models.sort((a, b) => !!b.featured.length - !!a.featured.length || worth(b.best) - worth(a.best));
   return { tiers, dial: models.slice(0, size).map(({ model, best, featured }) => ({ model, featured: featured.length ? featured : [best.id] })) };
 }
@@ -219,7 +220,7 @@ export function build({ cursor, arc, names }, { frontier, game }, live, release,
     checkedAt: now.toISOString(), release: release.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3'), within: WITHIN, models: kept,
     benchmarks: benchmarks.map(({ per, ...b }) => ({ ...b, missing: without((m) => per.has(m.id)) })),
     untested: without((m) => settings.some((s) => s.model === m.id && s.arc !== null)),
-    tiers, dial,
+    tiers, dial, limit: LIMIT,
     settings: settings.filter((s) => kept.some((m) => m.id === s.model)).sort((a, b) => a.model.localeCompare(b.model) || LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level))
       .map((s) => ({ ...s, arc: round(s.arc, 1), live: round(s.live, 1), minutes: round(s.minutes, 1), time: round(s.time, 1) })),
   };

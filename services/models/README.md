@@ -24,7 +24,7 @@ FrontierCode supplies the chart, the picks and the main table because it adds ne
   - *Quick and cheap:* the lowest cost times minutes. At least a third of the top score, at or under the median cost and time. A rough time doesn't count.
 
   Medians cover settings that reach a third of the top score. Every cut-off is relative, so it moves as models improve.
-- **On the dial:** ten models at every level: the showcased ones, then the best value. It rings showcased settings, or each other model's best-value level. A model with no time can't be on it.
+- **On the dial:** ten models: the showcased ones, then the best value. It shows every level estimated at 35 minutes or less, each as a coin printed with its FrontierCode cost. Slower levels are only in the panel below it, and a model with no time, or no level that quick, can't be on it. Filled coins are showcased levels, or each other model's best-value level. Coins that would overlap are nudged along their ring, by the least total movement; the panel has the exact minutes.
 
 **Licensing:** GameBench 2 and LiveBench are CC BY 4.0. FrontierCode, CursorBench and ARC-AGI-2 publish no reuse licence for their scores; the page credits and links them. Epoch's own results are CC BY 4.0, but its hub says third-party results keep their original licensing. Cursor's and ARC Prize's own pages are not read, because their terms restrict automated access. Artificial Analysis results are deliberately not used.
 
