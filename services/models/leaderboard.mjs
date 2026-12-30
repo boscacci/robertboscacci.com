@@ -9,6 +9,7 @@ export const LEVELS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max
 export const ALWAYS = ['Anthropic', 'Google', 'OpenAI', 'xAI'];
 export const WITHIN = 10; // a contender is within this many points of the top, on ARC-AGI-2 too where tested
 const BENCHMARKS = { frontier: 'FrontierCode', cursor: 'CursorBench', game: 'GameBench 2' };
+export const DIAL = 10; // models on the dial
 const RECENT = 180 * 86400e3; // older models are left out
 const FILES = { cursor: 'cursorbench_external.csv', arc: 'arc_agi_2_external.csv', names: 'model_metadata.csv' };
 const SUITES = ['design', 'research', 'browser', 'coding', 'long_agentic']; // LiveBench averages time over these
@@ -140,6 +141,29 @@ export function choose(settings) {
   return { contenders: new Set(pool.map((s) => s.id)), picks: [...picks].map(([id, roles]) => ({ id, roles })) };
 }
 
+// Three groups to show off, each with the best setting from up to three makers. Every cut-off is relative, so they keep up as models change.
+const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
+export function showcase(settings, makers, size = DIAL) {
+  const tested = settings.filter((s) => s.frontier).map((s) => ({ ...s, ...s.frontier })), top = Math.max(...tested.map((s) => s.score));
+  const pool = tested.filter((s) => s.score >= top / 3), timed = pool.filter((s) => s.time !== null); // anything weaker isn't worth showing at any price
+  const cost = middle(pool.map((s) => s.cost)), time = middle(timed.map((s) => s.time));
+  const scale = (value) => { const all = pool.map(value), low = Math.min(...all), span = Math.max(...all) - low || 1; return (s) => (value(s) - low) / span; };
+  const smart = scale((s) => s.score), cheap = scale((s) => -Math.log(s.cost)), worth = (s) => smart(s) + cheap(s), used = new Set();
+  const tiers = [
+    ['plan', (s) => s.score >= top * .6, (s) => s.score], // the highest score at any price
+    ['work', (s) => s.score >= top * .6 && s.cost <= cost, worth], // the best value among strong settings that cost no more than most
+    ['quick', (s) => s.cost <= cost && s.time !== null && !s.rough && s.time <= time, (s) => -Math.log(s.cost * s.time)], // the least cost and time
+  ].map(([key, fits, value]) => {
+    const best = new Map();
+    for (const s of pool.filter((s) => fits(s) && !used.has(s.id)).sort((a, b) => value(b) - value(a))) if (!best.has(makers.get(s.model))) best.set(makers.get(s.model), s.id);
+    const ids = [...best.values()].slice(0, 3); for (const id of ids) used.add(id);
+    return { key, ids };
+  });
+  const models = [...Map.groupBy(timed, (s) => s.model)].map(([model, levels]) => ({ model, best: levels.reduce((a, b) => (worth(b) > worth(a) ? b : a)), featured: levels.filter((s) => used.has(s.id)).map((s) => s.id) }));
+  models.sort((a, b) => !!b.featured.length - !!a.featured.length || worth(b.best) - worth(a.best));
+  return { tiers, dial: models.slice(0, size).map(({ model, best, featured }) => ({ model, featured: featured.length ? featured : [best.id] })) };
+}
+
 export function build({ cursor, arc, names }, { frontier, game }, live, release, now) {
   const about = new Map(), second = new Map(), key = (id) => { const p = split(id); return p && `${plain(p.model)}_${p.level}`; };
   for (const r of table(names, 'model_version', 'display_name', 'organization', 'date')) {
@@ -152,19 +176,22 @@ export function build({ cursor, arc, names }, { frontier, game }, live, release,
     return info && score !== null && cost > 0 ? [{ ...info, level: parts.level, score: score * 100, cost, tokens: number(r['Tokens per task']) }] : [];
   }) };
 
+  const brands = new Map(); // family to maker, from whichever source knows it, so a new version isn't missed
+  for (const { name, maker } of [...about.values(), ...Object.values(sources).flat()]) if (maker && !brands.has(family(name))) brands.set(family(name), maker);
   const models = new Map(), all = new Map();
   for (const bench of Object.keys(BENCHMARKS)) for (const { name, maker, level, score, cost, tokens } of sources[bench]) {
-    const model = plain(name), id = `${model}_${level}`, by = maker ?? about.get(model)?.maker, date = about.get(model)?.date;
+    const model = plain(name), id = `${model}_${level}`, by = maker ?? about.get(model)?.maker ?? brands.get(family(name)) ?? name.split(/[\s-]/)[0], date = about.get(model)?.date;
     // GameBench lists hundreds of models, so on its own it only counts for ones with a known recent date.
-    if (!by || (date ? now - date > RECENT : bench === 'game' && !models.has(model))) continue;
+    if (date ? now - date > RECENT : bench === 'game' && !models.has(model)) continue;
     if (!models.has(model)) models.set(model, { id: model, name, maker: by });
     const third = live.get(id);
     if (!all.has(id)) all.set(id, { id, model, level, frontier: null, cursor: null, game: null, arc: second.has(id) ? mean(second.get(id)) : null, live: third?.score ?? null, minutes: third?.minutes ?? null });
     all.get(id)[bench] ??= { score, cost, tokens };
   }
   const newest = new Map();
-  for (const m of models.values()) { const f = family(m.name); if (!newest.has(f) || newer(m.name, newest.get(f).name)) newest.set(f, m); }
-  const current = [...newest.values()], shown = new Set(current.map((m) => m.id)), settings = [...all.values()].filter((s) => shown.has(s.model));
+  const proven = new Set([...all.values()].filter((s) => s.frontier).map((s) => s.model)); // a new version waits for FrontierCode before it replaces the old one
+  for (const m of models.values()) { const f = family(m.name), old = newest.get(f); if (!old || (proven.has(m.id) === proven.has(old.id) ? newer(m.name, old.name) : proven.has(m.id))) newest.set(f, m); }
+  const current = [...newest.values()].map((m) => ({ ...m, name: m.name.replace(/ \d{4}$/, '') })), shown = new Set(current.map((m) => m.id)), settings = [...all.values()].filter((s) => shown.has(s.model));
 
   const benchmarks = Object.entries(BENCHMARKS).map(([bench, name]) => {
     const tested = settings.filter((s) => s[bench]).map((s) => ({ id: s.id, model: s.model, arc: s.arc, ...s[bench] })), per = Map.groupBy(tested, (s) => s.model);
@@ -174,7 +201,17 @@ export function build({ cursor, arc, names }, { frontier, game }, live, release,
     for (const s of tested) Object.assign(all.get(s.id)[bench], { score: round(s.score, 1), cost: round(s.cost, 4), beatenBy: tested.filter((o) => beats(o, s)).sort((a, b) => b.score - a.score).map((o) => o.id), contender: contenders.has(s.id) });
     return { key: bench, name, picks, per };
   });
-  const kept = current.filter((m) => ALWAYS.includes(m.maker) || settings.some((s) => s.model === m.id && benchmarks.some((b) => s[b.key]?.contender)));
+  // LiveBench times one level per model. Time per token barely changes between levels, so tokens scale it to the others;
+  // a model LiveBench hasn't timed yet gets a rough time from its maker's usual minutes per token.
+  const pace = new Map(), usual = new Map(), maker = new Map(current.map((m) => [m.id, m.maker]));
+  for (const s of settings) if (s.minutes !== null && s.frontier?.tokens) pace.set(s.model, s.minutes / s.frontier.tokens);
+  for (const [model, rate] of pace) usual.set(maker.get(model), [...(usual.get(maker.get(model)) ?? []), rate]);
+  for (const s of settings) {
+    const rate = pace.get(s.model) ?? (usual.has(maker.get(s.model)) ? middle(usual.get(maker.get(s.model))) : null);
+    s.time = s.minutes ?? (rate !== null && s.frontier?.tokens ? rate * s.frontier.tokens : null); s.rough = s.time !== null && s.minutes === null && !pace.has(s.model);
+  }
+  const { tiers, dial } = showcase(settings, maker), showcased = new Set([...tiers.flatMap((t) => t.ids.map((id) => all.get(id).model)), ...dial.map((d) => d.model)]);
+  const kept = current.filter((m) => showcased.has(m.id) || ALWAYS.includes(m.maker) || settings.some((s) => s.model === m.id && benchmarks.some((b) => s[b.key]?.contender)));
   const peak = (m, bench) => Math.max(...settings.filter((s) => s.model === m.id).map((s) => s[bench]?.score ?? -1));
   kept.sort((a, b) => peak(b, 'frontier') - peak(a, 'frontier') || peak(b, 'game') - peak(a, 'game'));
   const without = (has) => kept.filter((m) => !has(m)).map((m) => m.name).sort();
@@ -182,8 +219,9 @@ export function build({ cursor, arc, names }, { frontier, game }, live, release,
     checkedAt: now.toISOString(), release: release.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3'), within: WITHIN, models: kept,
     benchmarks: benchmarks.map(({ per, ...b }) => ({ ...b, missing: without((m) => per.has(m.id)) })),
     untested: without((m) => settings.some((s) => s.model === m.id && s.arc !== null)),
+    tiers, dial,
     settings: settings.filter((s) => kept.some((m) => m.id === s.model)).sort((a, b) => a.model.localeCompare(b.model) || LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level))
-      .map((s) => ({ ...s, arc: round(s.arc, 1), live: round(s.live, 1), minutes: round(s.minutes, 1) })),
+      .map((s) => ({ ...s, arc: round(s.arc, 1), live: round(s.live, 1), minutes: round(s.minutes, 1), time: round(s.time, 1) })),
   };
 }
 

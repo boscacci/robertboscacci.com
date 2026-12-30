@@ -14,12 +14,18 @@
   <section class="hero">
     <div>
       <div class="dial" id="dial"><canvas></canvas><svg role="img"></svg><div class="read"><span id="read-top"></span><b id="read-big"></b><span id="read-unit"></span><span id="read-more"></span></div><button type="button" id="start" hidden>Replay</button></div>
-      <p class="small" id="timing"></p>
+      <div class="card" id="card" hidden>
+        <div class="who"><button type="button" id="prev" aria-label="Previous model">‹</button><p id="card-name" aria-live="polite"></p><button type="button" id="next" aria-label="Next model">›</button></div>
+        <div class="levels" id="card-levels" role="group" aria-label="Reasoning level"></div>
+        <dl><div><dt>Score</dt><dd id="card-score"></dd></div><div><dt>Cost a task</dt><dd id="card-cost"></dd></div><div><dt>Minutes</dt><dd id="card-time"></dd></div></dl>
+      </div>
+      <p class="small">Each coin is one reasoning level. Its place on the clock is minutes per task, and a bigger coin costs more. Tap near one to see it.</p>
+      <details class="small"><summary>How the dial works</summary><p id="timing"></p></details>
     </div>
     <div>
       <h1>Models worth running</h1>
       <p class="lede" id="lede">Loading today’s numbers…</p>
-      <table class="picks"><thead><tr><th>Pick</th><th>Score</th><th>Cost</th></tr></thead><tbody id="picks"></tbody></table>
+      <table class="picks"><thead><tr><th>Model and level</th><th>Score</th><th>Cost</th><th>Minutes</th></tr></thead><tbody id="picks"></tbody></table>
       <ul class="legend" id="legend"></ul>
       <p class="small" id="how"></p>
     </div>

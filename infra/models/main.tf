@@ -1,8 +1,7 @@
 terraform {
   required_version = ">= 1.10.0"
-  backend "s3" {
+  backend "s3" { # scripts/deploy-models.sh passes key = models/<environment>.tfstate
     bucket       = "robertboscacci-com-state-062008221187"
-    key          = "models/production.tfstate"
     region       = "us-west-2"
     encrypt      = true
     use_lockfile = true
@@ -17,14 +16,22 @@ provider "aws" {
   allowed_account_ids = ["062008221187"]
 }
 variable "package" { type = string }
+variable "environment" {
+  type = string
+  validation {
+    condition     = contains(["dev", "production"], var.environment)
+    error_message = "Use dev or production."
+  }
+}
 locals {
   account = "062008221187"
-  name    = "models-leaderboard"
-  host    = "models.robertboscacci.com"
+  dev     = var.environment == "dev"
+  name    = local.dev ? "models-leaderboard-dev" : "models-leaderboard"
+  host    = local.dev ? "models-dev.robertboscacci.com" : "models.robertboscacci.com"
   zone    = "Z1BDNRWTPWQNUU"
   site    = "${path.module}/../../services/models/site"
   assets  = { "index.html" = "text/html; charset=utf-8", "app.mjs" = "text/javascript", "style.css" = "text/css" }
-  tags    = { Application = local.name, Environment = "production" }
+  tags    = { Application = "models-leaderboard", Environment = var.environment }
 }
 
 # Updater
@@ -144,6 +151,16 @@ resource "aws_cloudfront_origin_access_control" "site" {
 }
 resource "aws_cloudfront_response_headers_policy" "site" {
   name = local.name
+  dynamic "custom_headers_config" {
+    for_each = local.dev ? [1] : [] # keep dev out of search results
+    content {
+      items {
+        header   = "X-Robots-Tag"
+        value    = "noindex, nofollow"
+        override = true
+      }
+    }
+  }
   security_headers_config {
     content_type_options { override = true }
     content_security_policy {
