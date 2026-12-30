@@ -30,7 +30,7 @@ locals {
   host    = local.dev ? "models-dev.robertboscacci.com" : "models.robertboscacci.com"
   zone    = "Z1BDNRWTPWQNUU"
   site    = "${path.module}/../../services/models/site"
-  assets  = { "index.html" = "text/html; charset=utf-8", "app.mjs" = "text/javascript", "style.css" = "text/css" }
+  assets  = { "index.html" = "text/html; charset=utf-8", "app.mjs" = "text/javascript", "style.css" = "text/css", "icon.svg" = "image/svg+xml", "icon.png" = "image/png" }
   tags    = { Application = "models-leaderboard", Environment = var.environment }
 }
 
@@ -164,7 +164,7 @@ resource "aws_cloudfront_response_headers_policy" "site" {
   security_headers_config {
     content_type_options { override = true }
     content_security_policy {
-      content_security_policy = "default-src 'none'; img-src data:; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+      content_security_policy = "default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
       override                = true
     }
     referrer_policy {

@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateRawSync } from 'node:zlib';
@@ -93,6 +94,12 @@ test('the dial only features levels that finish within 35 minutes', () => {
   assert.deepEqual(dial.find((d) => d.model === 'fresh').featured, ['fresh_low']);
   assert.ok(!showcase([...field, setting('fresh_max', 57, .4, 60)], makers, 9).dial.some((d) => d.model === 'fresh'));
   assert.equal(make().limit, 35);
+});
+test('every file the page links to is uploaded and compared before production', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'), page = read('services/models/site/index.html'), infra = read('infra/models/main.tf'), deploy = read('scripts/deploy-models.sh');
+  const files = [...page.matchAll(/<(?:link|script)[^>]*(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(files.includes('icon.svg') && files.includes('icon.png'));
+  for (const f of files) { assert.ok(existsSync(new URL(`../services/models/site/${f}`, import.meta.url)), f); assert.ok(infra.includes(`"${f}"`), f); assert.match(deploy, new RegExp(`for file in [^;]*\\b${f.replace('.', '\\.')}`)); }
 });
 test('leaves the build number out of a model’s name but keeps the newest build', () => {
   const data = make(files(), { frontier: [...rows, ...extra('Claude Z Flash 1017', 'Anthropic', 45), ...extra('Claude Z Flash 1214', 'Anthropic', 45)] });

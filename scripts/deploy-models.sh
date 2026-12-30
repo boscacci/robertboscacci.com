@@ -29,7 +29,7 @@ if [[ $environment == production ]]; then
   git describe --exact-match --match 'models/v*' HEAD >/dev/null 2>&1 || { echo 'Production needs a models/v* tag on this commit.' >&2; exit 1; }
   built=$(openssl dgst -sha256 -binary "$work/updater.zip" | base64)
   [[ $(aws lambda get-function-configuration --function-name models-leaderboard-dev-updater --query CodeSha256 --output text) == "$built" ]] || { echo 'Dev is running a different updater. Deploy this commit to dev first.' >&2; exit 1; }
-  for file in index.html app.mjs style.css; do
+  for file in index.html app.mjs style.css icon.svg icon.png; do
     curl -fsS --max-time 20 "https://models-dev.robertboscacci.com/$file" | cmp -s - "services/models/site/$file" || { echo "Dev is serving a different $file. Deploy this commit to dev first." >&2; exit 1; }
   done
 fi
