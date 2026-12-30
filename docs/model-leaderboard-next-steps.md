@@ -10,16 +10,15 @@ As of December 30, 2026, the updater, page and AWS setup are built and tested on
 - [ ] The next morning, check that the 8:30am Pacific run updated that date.
 - [ ] Confirm that the `NotifyMe` topic reaches you, since failed runs alert through it.
 
-## Decide: reasoning levels
+## Reasoning levels
 
-The page should compare every reasoning level, but its current source, LiveBench, tests each model at one level, usually the highest. No free, reusable source found so far has score, cost and time at every level for current models.
+The page compares every reasoning level by combining CursorBench and ARC-AGI-2, with LiveBench as a third check at one level per model.
 
-- **Launch as is (suggested):** add levels later if an open source appears.
-- **Pay for Artificial Analysis Pro:** listed at $416 a month. First ask them to confirm that the API returns every level, with time per task, and that the results can be published daily.
+- [ ] Before launch, confirm you're comfortable republishing CursorBench and ARC-AGI-2 results with credit. Neither publishes a reuse licence; asking Cursor and ARC Prize would settle it.
 
 ## Later
 
-- [ ] If the page moves to a source with every level, bring back the effort-level charts and rework the picks to choose a model and level together.
+- [ ] Add time per level if a reusable source publishes it for current models.
 - [ ] Link the page from the main site.
 
 See [the findings](model-leaderboard.md) and [how the updater works](../services/models/README.md).

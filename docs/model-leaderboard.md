@@ -23,4 +23,4 @@ The goal was a fairly high score (50 or more) balanced against cost and time per
 
 ## Daily page
 
-The updater, page and AWS setup are in `services/models` and `infra/models`; `services/models/README.md` explains how the daily picks are made. That page compares models at their highest effort setting on a different benchmark, so its scores and costs aren't comparable with the ones above.
+The updater, page and AWS setup are in `services/models` and `infra/models`; `services/models/README.md` explains how the daily picks are made. That page compares every reasoning level too, but on different benchmarks, so its scores and costs aren't comparable with the ones above.
