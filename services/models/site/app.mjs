@@ -88,7 +88,7 @@ function grid() {
   $('note').textContent = `${note}${chosen.size ? ` Shaded: ${key === MAIN ? 'today’s picks' : `${name}’s standouts, from the cheapest strong score to the highest`}.` : ''}${absent.length ? ` No results yet: ${list(absent)}.` : ''}`;
 }
 
-const light = (id, at = null) => { if (focus === id && level === at) return; focus = id; level = at; paint(); for (const g of $('map').querySelectorAll('g[data-model]')) { g.classList.toggle('dim', focus !== null && g.dataset.model !== focus); g.classList.toggle('lit', g.dataset.model === focus); } };
+const light = (id, at = null) => { if (focus === id && level === at) return; focus = id; level = at; paint(); for (const g of document.querySelectorAll('.map g[data-model]')) { g.classList.toggle('dim', focus !== null && g.dataset.model !== focus); g.classList.toggle('lit', g.dataset.model === focus); } };
 // The dial: a hand sweeps one lap, and a coin lands on a model's ring as each of its reasoning levels finishes a task.
 const brief = (n) => n.replace(/^(Claude|Gemini( \d+)?) /, '');
 const fit = (text, width) => { let t = text.textContent; while (t.length > 4 && text.getComputedTextLength() > width) { t = t.slice(0, -1).replace(/[\s.]+$/, ''); text.textContent = `${t}…`; } };
@@ -195,34 +195,46 @@ function play(on, ms = 9000) { // from where the hand is, or from the top if it 
   frame = requestAnimationFrame(tick);
 }
 
-function map() {
-  const box = $('map'), W = box.clientWidth, H = box.clientHeight, L = 30, B = 28, all = data.settings.filter((s) => s[MAIN]).map((s) => ({ ...s, ...s[MAIN] })); box.replaceChildren();
-  const root = svg(box, 'svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Score against cost per task, with one line per model joining its reasoning levels. The table below lists every value.' });
-  const costs = all.map((s) => s.cost), lo = Math.log(Math.min(...costs) / 1.3), hi = Math.log(Math.max(...costs) * 1.3), x = (v) => L + 8 + (hi - Math.log(v)) / (hi - lo) * (W - L - 20); // cheaper to the right, so the best corner is the top right
-  const scores = all.map((s) => s.score), y0 = Math.min(...scores) - 3, y1 = Math.max(...scores) + 4, y = (v) => H - B - (v - y0) / (y1 - y0) * (H - B - 10);
-  for (let v = Math.ceil(y0 / 10) * 10; v < y1; v += 10) { svg(root, 'line', { class: 'rule', x1: L, x2: W, y1: y(v), y2: y(v) }); svg(root, 'text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, v); }
-  for (const v of W < 460 ? [.1, 1, 10] : [.1, .2, .5, 1, 2, 5, 10, 20, 50]) if (Math.log(v) > lo && Math.log(v) < hi) { svg(root, 'line', { class: 'rule', x1: x(v), x2: x(v), y1: 8, y2: H - B }); svg(root, 'text', { x: x(v), y: H - 8, 'text-anchor': 'middle' }, `$${v}`); }
+// Each chart sets two of these against each other, with the better end of both at the top right. Cost and time use log scales.
+const AXES = {
+  score: { name: 'score', better: 1, ticks: [10, 20, 30, 40, 50, 60, 70, 80, 90], show: String },
+  cost: { name: 'cost per task', better: -1, ticks: [.01, .1, 1, 10, 100], more: [.02, .05, .2, .5, 2, 5, 20, 50], show: (v) => `$${v}` },
+  time: { name: 'time per task', better: -1, ticks: [1, 10, 100], more: [2, 5, 20, 50, 200], show: (v) => `${v} min` },
+};
+function map(box) {
+  const W = box.clientWidth, H = box.clientHeight, L = 42, B = 28, keys = [box.dataset.x, box.dataset.y], all = data.settings.filter((s) => s[MAIN]).map((s) => ({ ...s, ...s[MAIN] })).filter((s) => keys.every((k) => s[k] !== null)); box.replaceChildren();
+  const root = svg(box, 'svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Models by ${keys.map((k) => AXES[k].name).join(' and ')}, with one line per model joining its reasoning levels. The table below lists every value.` });
+  const place = keys.map((k) => { // 0 at the worse end, 1 at the better
+    const values = all.map((s) => s[k]), low = Math.min(...values), high = Math.max(...values), f = k === 'score' ? (v) => v : Math.log, [from, to] = k === 'score' ? [low - 3, high + 4] : [f(low / 1.3), f(high * 1.3)];
+    return (v) => { const p = (f(v) - from) / (to - from); return AXES[k].better > 0 ? p : 1 - p; };
+  });
+  const X = (v) => L + 8 + place[0](v) * (W - L - 20), Y = (v) => H - B - place[1](v) * (H - B - 10), x = (s) => X(s[keys[0]]), y = (s) => Y(s[keys[1]]);
+  const ticks = (i, all) => { const { ticks, more = [] } = AXES[keys[i]]; return [...ticks, ...(all ? more : [])].filter((v) => place[i](v) > 0 && place[i](v) < 1); };
+  for (const v of ticks(1, true)) { svg(root, 'line', { class: 'rule', x1: L, x2: W, y1: Y(v), y2: Y(v) }); svg(root, 'text', { class: 'ytick', x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, AXES[keys[1]].show(v)); }
+  for (const v of ticks(0, W >= 460)) { svg(root, 'line', { class: 'rule', x1: X(v), x2: X(v), y1: 8, y2: H - B }); svg(root, 'text', { class: 'xtick', x: Math.min(X(v), W - 20), y: H - 8, 'text-anchor': 'middle' }, AXES[keys[0]].show(v)); }
+  const ahead = (o, s) => { const gaps = keys.map((k) => (o[k] - s[k]) * AXES[k].better); return Math.min(...gaps) >= 0 && Math.max(...gaps) > 0; };
+  const beaters = new Map(all.map((s) => [s.id, keys.includes('time') ? all.filter((o) => ahead(o, s)).sort((a, b) => b.score - a.score).map((o) => o.id) : s.beatenBy])); // score and cost use the list that also counts models not shown here
   const groups = data.models.filter((m) => all.some((s) => s.model === m.id)).map((m) => {
     const mine = all.filter((s) => s.model === m.id), g = svg(root, 'g', { 'data-model': m.id });
-    const line = svg(g, 'polyline', { points: mine.map((s) => `${x(s.cost)},${y(s.score)}`).join(' ') }); line.style.stroke = colour(m.maker);
-    for (const s of mine) { const c = svg(g, 'circle', { cx: x(s.cost), cy: y(s.score), r: picked.has(s.id) ? 7 : 4 }); c.style.stroke = colour(m.maker); c.style.fill = s.beatenBy.length ? 'var(--bg)' : colour(m.maker); }
+    const line = svg(g, 'polyline', { points: mine.map((s) => `${x(s)},${y(s)}`).join(' ') }); line.style.stroke = colour(m.maker);
+    for (const s of mine) { const c = svg(g, 'circle', { cx: x(s), cy: y(s), r: picked.has(s.id) ? 7 : 4 }); c.style.stroke = colour(m.maker); c.style.fill = beaters.get(s.id).length ? 'var(--bg)' : colour(m.maker); }
     return { m, mine, g };
   });
-  const taken = all.map((s) => [x(s.cost) - 6, y(s.score) - 6, x(s.cost) + 6, y(s.score) + 6]);
+  const taken = all.map((s) => [x(s) - 6, y(s) - 6, x(s) + 6, y(s) + 6]);
   const spare = [];
   for (const { m, mine, g } of [...groups].sort((a, b) => b.mine.some((s) => picked.has(s.id)) - a.mine.some((s) => picked.has(s.id)))) { // names go where they fit; the rest appear on hover
     const text = svg(g, 'text', { class: 'label' }, m.name), w = text.getComputedTextLength();
-    const spot = [...mine].reverse().flatMap((s) => { const [cx, cy] = [x(s.cost), y(s.score)]; return [[cx - 11 - w, cy + 4], [cx - w / 2, cy - 12], [cx + 11, cy + 4], [cx - w / 2, cy + 21]]; }).find(([a, b]) => a >= L && a + w <= W && b > 12 && b < H - B && !taken.some(([p, q, r, t]) => a < r && a + w > p && b - 11 < t && b + 3 > q));
+    const spot = [...mine].reverse().flatMap((s) => { const [cx, cy] = [x(s), y(s)]; return [[cx - 11 - w, cy + 4], [cx - w / 2, cy - 12], [cx + 11, cy + 4], [cx - w / 2, cy + 21]]; }).find(([a, b]) => a >= L && a + w <= W && b > 12 && b < H - B && !taken.some(([p, q, r, t]) => a < r && a + w > p && b - 11 < t && b + 3 > q));
     if (!spot) { text.remove(); spare.push(m.name); continue; }
     text.setAttribute('x', spot[0]); text.setAttribute('y', spot[1]); taken.push([spot[0], spot[1] - 11, spot[0] + w, spot[1] + 3]);
   }
   const tip = el('div', undefined, 'tip'); tip.hidden = true; box.append(tip);
   const show = (e) => {
-    const b = box.getBoundingClientRect(), far = (s) => Math.hypot(x(s.cost) - e.clientX + b.left, y(s.score) - e.clientY + b.top), s = all.reduce((p, q) => (far(q) < far(p) ? q : p));
+    const b = box.getBoundingClientRect(), far = (s) => Math.hypot(x(s) - e.clientX + b.left, y(s) - e.clientY + b.top), s = all.reduce((p, q) => (far(q) < far(p) ? q : p));
     tip.hidden = far(s) > 24; light(tip.hidden ? null : s.model); if (tip.hidden) return;
-    const winner = s.beatenBy.length && by.get(s.beatenBy.find((id) => by.has(id)));
-    tip.replaceChildren(el('b', title(s)), el('span', `Score ${one(s.score)} for ${money(s.cost)} a task`), ...[['FrontierCode', s.frontier?.score], ['CursorBench', s.cursor?.score], ['GameBench 2', s.game?.score], ['ARC-AGI-2', s.arc]].filter(([, v]) => v != null).map(([k, v]) => el('span', `${k}: ${one(v)}`)), el('span', winner ? `Better deal: ${title(winner)}` : s.beatenBy.length ? 'A model not shown is a better deal' : 'Best deal: nothing scores as high for less'));
-    const w = tip.offsetWidth, px = x(s.cost) + 14; tip.style.transform = `translate(${Math.max(0, px + w > W ? px - w - 28 : px)}px,${Math.min(H - tip.offsetHeight, y(s.score) + 14)}px)`;
+    const better = beaters.get(s.id), winner = by.get(better.find((id) => by.has(id)));
+    tip.replaceChildren(el('b', title(s)), el('span', `Score ${one(s.score)}, ${money(s.cost)}${s.time === null ? '' : `, ${span(s.time, s)} min`}`), ...[['FrontierCode', s.frontier?.score], ['CursorBench', s.cursor?.score], ['GameBench 2', s.game?.score], ['ARC-AGI-2', s.arc]].filter(([, v]) => v != null).map(([k, v]) => el('span', `${k}: ${one(v)}`)), el('span', winner ? `Beaten by ${title(winner)}` : better.length ? 'Beaten by a model not shown' : 'Nothing beats it here'));
+    const w = tip.offsetWidth, px = x(s) + 14; tip.style.transform = `translate(${Math.max(0, px + w > W ? px - w - 28 : px)}px,${Math.min(H - tip.offsetHeight, y(s) + 14)}px)`;
   };
   box.onpointermove = show; box.onclick = show; box.onpointerleave = () => { tip.hidden = true; light(null); };
 }
@@ -236,7 +248,7 @@ try {
   words(); grid();
   if (runs.length) show((runs.flatMap((r) => r.levels).find((s) => s.id === data.tiers.find((t) => t.key === 'work').ids[0]) ?? runs[0].levels[0]).id);
   const watch = (box, draw) => { let width = 0; new ResizeObserver(() => { const w = box.clientWidth; if (w > 99 && w !== width) { const first = !width; width = w; draw(first); } }).observe(box); };
-  watch($('map'), map);
+  for (const box of document.querySelectorAll('.map')) watch(box, () => map(box));
   if (runs.length) watch($('dial'), (first) => { dial(); if (first) { $('play').onclick = () => play(!$('play').classList.contains('on')); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play(true, 5000); } });
   else $('dial').parentElement.hidden = true;
 } catch (error) { console.error(error); $('lede').textContent = 'Today’s numbers didn’t load. Refresh the page to try again.'; }

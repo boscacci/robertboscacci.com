@@ -21,11 +21,7 @@
         <dl><div><dt>Score</dt><dd id="card-score"></dd></div><div><dt>Cost per task</dt><dd id="card-cost"></dd></div><div><dt>Time per task</dt><dd id="card-time"></dd></div></dl>
         <p class="small" id="card-from"></p>
       </div>
-      <ul class="small">
-        <li><b>Each dot</b> is a model at one reasoning level. Tap it for details.</li>
-        <li><b>Further around the clock</b> means more minutes per task. Drag the hand to grey out anything slower.</li>
-        <li><b>A bigger dot</b> costs more per task.</li>
-      </ul>
+      <p class="small">Tap a dot for details, or drag the hand to grey out anything slower. Bigger dots cost more.</p>
       <details class="small"><summary>More about the clock</summary><ul id="timing"></ul></details>
     </div>
     <div>
@@ -61,22 +57,18 @@
     </div>
   </section>
   <section>
-    <h2>Score against cost</h2>
-    <ul class="intro">
-      <li>Up and to the right is better: higher scores, lower costs.</li>
-      <li>Each line is one model, from its lowest reasoning level to its highest.</li>
-      <li>Solid dots are the best deals: nothing else scores as high for less.</li>
-      <li>Large dots are today’s picks.</li>
-    </ul>
-    <div class="map" id="map"></div>
+    <h2>Fast, good, cheap</h2>
+    <p class="intro">Up and to the right is better. Large dots are today’s picks. Nothing beats a solid dot.</p>
+    <h3>Fast and good <small>Score against time</small></h3>
+    <div class="map" data-x="time" data-y="score"></div>
+    <h3>Fast and cheap <small>Cost against time</small></h3>
+    <div class="map" data-x="time" data-y="cost"></div>
+    <h3>Good and cheap <small>Score against cost</small></h3>
+    <div class="map" data-x="cost" data-y="score"></div>
   </section>
   <section>
     <h2>Every reasoning level</h2>
-    <ul class="intro">
-      <li>Shows the newest version of each model. Choose what to compare.</li>
-      <li>Underlined values are the best deals: nothing else scores as high for less.</li>
-      <li>The last column is LiveBench’s own score. It tests each model at one level only.</li>
-    </ul>
+    <p class="intro">Nothing scores as high as an underlined value for less. LiveBench tests one level per model.</p>
     <div class="tabs" id="tabs" role="group" aria-label="Measure"></div>
     <div class="scroll"><table class="grid"><thead><tr id="head"></tr></thead><tbody id="grid"></tbody></table></div>
     <p class="small" id="note"></p>
