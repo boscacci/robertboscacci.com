@@ -26,21 +26,31 @@ const day = (iso, zone) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso
 const bench = (key) => data.benchmarks.find((b) => b.key === key);
 const list = (names) => new Intl.ListFormat('en').format(names);
 
-const TIERS = { // heading, what it's for, and how the opening line names it
-  plan: ['Planning only', 'The highest scores, at any price', 'Plan with '], work: ['Everyday work', 'Strong scores at a moderate price', 'do most work with '], quick: ['Quick and cheap', 'The lowest prices, for simple jobs', 'hand quick, cheap jobs to '],
+const TIERS = { // heading, and what it's for
+  plan: ['Planning only', 'The highest scores, at any price'], work: ['Everyday work', 'Strong scores at a moderate price'], quick: ['Quick and cheap', 'The lowest prices, for simple jobs'],
 };
+const hearts = new Set((() => { try { return JSON.parse(sessionStorage.getItem('hearts')) ?? []; } catch { return []; } })()); // kept in this tab only
+function heart(id) { // every row for the same model and level changes together
+  const b = el('button', undefined, 'heart'); b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-label', `Heart ${title(by.get(id))}`); b.setAttribute('aria-pressed', hearts.has(id));
+  b.onclick = (e) => {
+    e.stopPropagation(); if (!hearts.delete(id)) hearts.add(id);
+    for (const x of document.querySelectorAll('.heart')) x.setAttribute('aria-pressed', hearts.has(x.dataset.id));
+    try { sessionStorage.setItem('hearts', JSON.stringify([...hearts])); } catch { /* storage is blocked, so hearts last until a reload */ }
+  };
+  return b;
+}
 function words() {
   const tiers = data.tiers.filter((t) => t.ids.length); listed = [];
-  $('lede').replaceChildren(...tiers.flatMap((t, i) => [`${i ? `,${i === tiers.length - 1 ? ' and' : ''} ` : ''}${i ? TIERS[t.key][2] : TIERS[t.key][2][0].toUpperCase() + TIERS[t.key][2].slice(1)}`, el('b', title(by.get(t.ids[0])))]), '.');
+  $('lede').hidden = true;
   $('picks').replaceChildren(...tiers.flatMap((t) => {
-    const head = el('tr', undefined, 'tier'), th = el('th'), more = t.more ?? [], open = el(more.length ? 'button' : 'span', TIERS[t.key][0]); th.colSpan = 4; th.scope = 'rowgroup'; th.append(open, el('small', TIERS[t.key][1])); head.append(th);
+    const head = el('tr', undefined, 'tier'), th = el('th'), more = t.more ?? [], open = el(more.length ? 'button' : 'span', TIERS[t.key][0]); th.colSpan = 5; th.scope = 'rowgroup'; th.append(open, el('small', TIERS[t.key][1])); head.append(th);
     const rows = [...t.ids, ...more].map((id) => {
       const s = by.get(id), tr = el('tr'); listed.push([tr, s.time]); const first = el('td'), on = runs.some((r) => r.id === s.model), name = el(on ? 'button' : 'span'); name.append(dot(model.get(s.model).maker), title(s)); first.append(name); const from = Object.keys(s[MAIN].parts); if (from.length < 2) first.append(el('small', `Tested by ${PAIR[from[0]]} only`)); if (!on) first.append(el('small', 'Not on the clock'));
       if (on) { name.type = 'button'; tr.className = 'go'; tr.onclick = () => { show(id); $('dial').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; }
-      tr.append(first, el('td', one(s[MAIN].score)), el('td', money(s[MAIN].cost)), el('td', s.time === null ? '–' : `${span(s.time, s)} min`)); return tr;
+      tr.append(first, el('td', one(s[MAIN].score)), el('td', money(s[MAIN].cost)), el('td', s.time === null ? '–' : span(s.time, s))); if (s.time !== null) tr.lastChild.append(el('span', ' min', 'wide')); const last = el('td'); last.append(heart(id)); tr.append(last); return tr;
     }), extra = rows.slice(t.ids.length);
     if (more.length) { // the caret opens the rest of the top five
-      const count = el('span', undefined, 'count'), set = (on) => { open.setAttribute('aria-expanded', on); count.textContent = on ? 'Show less' : `${more.length} more`; for (const r of extra) r.hidden = !on; };
+      const count = el('span', undefined, 'count'), set = (on) => { open.setAttribute('aria-expanded', on); const kept = more.map((id) => on || hearts.has(id)), left = kept.filter((k) => !k).length; extra.forEach((r, i) => { r.hidden = !kept[i]; }); count.textContent = on ? 'Show less' : left ? `${left} more` : ''; }; // hearted ones stay in view
       open.type = 'button'; open.append(count); open.onclick = () => set(open.getAttribute('aria-expanded') !== 'true'); set(false);
     }
     return [head, ...rows];
