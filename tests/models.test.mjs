@@ -131,32 +131,40 @@ test('a new version replaces the old one only once it has FrontierCode results',
   assert.deepEqual(make(files(), { frontier: [...rows, ...next], game: rows }).models.filter((m) => m.maker === 'OpenAI').map((m) => m.name), ['GPT-6.4 B']);
 });
 const setting = (id, score, cost, time, rough = false) => ({ id, model: id.split('_')[0], level: id.split('_')[1], time, rough, average: { score, cost } });
-const makers = new Map([['opus', 'A'], ['sonnet', 'A'], ['sol', 'O'], ['astra', 'O'], ['helium', 'G'], ['fresh', 'X'], ['weak', 'X']]);
-const field = [setting('opus_low', 56, 1.3, 3), setting('opus_max', 58, 12, 35), setting('sonnet_low', 42, .5, 2.5), setting('sol_low', 33, .4, 3), setting('sol_max', 44, 1.3, 12), setting('astra_max', 45, 5, 29), setting('helium_low', 22, .6, 3), setting('helium_max', 37, 1.4, 8), setting('weak_max', 5, .01, 1)];
+const makers = new Map([['opus', 'A'], ['sonnet', 'A'], ['sol', 'O'], ['astra', 'O'], ['helium', 'G'], ['fresh', 'X'], ['weak', 'X'], ['luna', 'O'], ['haiku', 'A']]);
+const field = [setting('opus_low', 56, 1.3, 3), setting('opus_max', 58, 12, 35), setting('sonnet_low', 42, .5, 2.5), setting('sol_low', 33, .4, 3), setting('sol_max', 44, 1.3, 12), setting('astra_max', 45, 5, 29), setting('helium_low', 22, .6, 3), setting('helium_max', 37, 1.4, 8), setting('weak_max', 5, .01, 1), setting('luna_medium', 16, .09, 8), setting('luna_max', 23, .17, 22), setting('haiku_medium', 14, .1, 7.5)];
 test('showcases planners, workhorses and quick cheap settings, one per maker in each', () => {
   assert.deepEqual(showcase(field, makers).tiers.map(({ key, ids }) => ({ key, ids })), [
     { key: 'plan', ids: ['opus_max', 'astra_max', 'helium_max'] },
     { key: 'work', ids: ['opus_low', 'sol_max'] },
-    { key: 'quick', ids: ['sol_low', 'sonnet_low', 'helium_low'] },
+    { key: 'quick', ids: ['luna_medium', 'haiku_medium'] },
   ]);
 });
 test('each group lists the next best models from any maker, up to five in all, each model once', () => {
-  assert.deepEqual(showcase(field, makers).tiers.map((t) => t.more), [['sol_max', 'sonnet_low'], ['sonnet_low'], ['opus_low']]);
+  assert.deepEqual(showcase(field, makers).tiers.map((t) => t.more), [['sol_max', 'sonnet_low'], ['sonnet_low'], []]);
   const crowd = ['p', 'q', 'r'].flatMap((m, i) => [setting(`${m}_low`, 50 - i, 3, 5), setting(`${m}_max`, 52 - i, 6, 9)]), plan = showcase([...field, ...crowd], new Map([...makers, ['p', 'A'], ['q', 'A'], ['r', 'A']])).tiers[0];
   assert.deepEqual([plan.ids, plan.more], [['opus_max', 'astra_max', 'helium_max'], ['p_max', 'q_max']]);
 });
 test('the extra models in a group never change the dial, and their results are always published', () => {
-  assert.deepEqual(showcase(field, makers, 5).dial.find((d) => d.model === 'sonnet').featured, ['sonnet_low']);
+  assert.deepEqual(showcase(field, makers).dial.find((d) => d.model === 'sonnet').featured, ['sonnet_low']);
   const data = make(), known = new Set(data.settings.map((s) => s.id));
   for (const t of data.tiers) { assert.ok(t.ids.length + t.more.length <= 5); for (const id of t.more) assert.ok(known.has(id), id); }
+});
+test('quick models cost at most a fifth of the median, however fast or good a pricier one is', () => {
+  const quick = (s) => showcase([...field, s], makers).tiers[2].ids;
+  assert.ok(quick(setting('fresh_low', 30, .2, 1)).includes('fresh_low')); assert.ok(!quick(setting('fresh_low', 30, .4, 1)).includes('fresh_low'));
+  assert.ok(!quick(setting('fresh_low', 11, .02, 1)).includes('fresh_low'), 'too weak to be useful'); assert.ok(!quick(setting('fresh_low', 30, .02, 30)).includes('fresh_low'), 'too slow');
+});
+test('a quick model joins the dial even when its score is below the field the other groups draw on', () => {
+  assert.deepEqual(showcase(field, makers).dial.find((d) => d.model === 'luna').featured, ['luna_medium']);
 });
 test('a rough time cannot make a model quick', () => {
   const quick = (rough) => showcase([...field, setting('fresh_low', 30, .1, .5, rough)], makers).tiers[2].ids;
   assert.ok(quick(false).includes('fresh_low')); assert.ok(!quick(true).includes('fresh_low'));
 });
 test('the dial holds every showcased model first, then the best value', () => {
-  const { dial } = showcase(field, makers, 5);
-  assert.deepEqual(dial.map((d) => d.model).sort(), ['astra', 'helium', 'opus', 'sol', 'sonnet']);
+  const { dial } = showcase(field, makers, 7);
+  assert.deepEqual(dial.map((d) => d.model).sort(), ['astra', 'haiku', 'helium', 'luna', 'opus', 'sol', 'sonnet']);
   assert.deepEqual(dial.find((d) => d.model === 'opus').featured, ['opus_low', 'opus_max']);
   assert.ok(!showcase(field, makers, 6).dial.some((d) => d.model === 'weak'), 'under a third of the top score is not worth showing at any price');
   assert.ok(!showcase([...field, setting('fresh_max', 57, .1, null)], makers).dial.some((d) => d.model === 'fresh'), 'without any time it cannot go on a clock');

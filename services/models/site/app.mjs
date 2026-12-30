@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 const svg = (parent, tag, attrs = {}, text) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; parent.append(e); return e; };
-const money = (v) => `$${v.toFixed(v < .1 ? 3 : 2)}`, one = (v) => v.toFixed(1), short = (v) => (v < 1000 ? String(v) : `${Math.round(v / 1000)}k`);
+const money = (v) => `$${v.toFixed(v < .01 ? 3 : 2)}`, one = (v) => v.toFixed(1), short = (v) => (v < 1000 ? String(v) : `${Math.round(v / 1000)}k`);
 const span = (v, s) => `${s.minutes === null ? '~' : ''}${v < 10 ? one(v) : Math.round(v)}`; // a tilde marks an estimate
 const LEVELS = { none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' };
 const MAKERS = ['Anthropic', 'Google', 'OpenAI', 'xAI'], colour = (maker) => `var(--${MAKERS.includes(maker) ? maker : 'other'})`;
@@ -27,7 +27,7 @@ const bench = (key) => data.benchmarks.find((b) => b.key === key);
 const list = (names) => new Intl.ListFormat('en').format(names);
 
 const TIERS = { // heading, what it's for, and how the opening line names it
-  plan: ['Planning only', 'The highest scores, at any price', 'Plan with '], work: ['Everyday work', 'Strong scores at a moderate price', 'do most work with '], quick: ['Quick and cheap', 'The cheapest and fastest, for simple jobs', 'hand quick, cheap jobs to '],
+  plan: ['Planning only', 'The highest scores, at any price', 'Plan with '], work: ['Everyday work', 'Strong scores at a moderate price', 'do most work with '], quick: ['Quick and cheap', 'The lowest prices, for simple jobs', 'hand quick, cheap jobs to '],
 };
 function words() {
   const tiers = data.tiers.filter((t) => t.ids.length); listed = [];

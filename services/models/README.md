@@ -22,7 +22,7 @@ The dial, the groups, the chart and the main table use the average of FrontierCo
 - **Showcased:** three groups, each with the best setting from up to three makers. No setting is in two groups, filled in this order:
   - *Planning only:* the highest score, at any price. At least 60% of the top score.
   - *Everyday work:* the best value (score and log cost weighed equally). At least 60% of the top score, for no more than the median cost.
-  - *Quick and cheap:* the lowest cost times minutes. At least a third of the top score, at or under the median cost and time. A rough time doesn't count.
+  - *Quick and cheap:* the lowest cost times minutes. At least a fifth of the top score, for no more than a fifth of the median cost, at or under the median time. A rough time doesn't count.
 
   Medians cover settings that reach a third of the top score. Every cut-off is relative, so it moves as models improve.
   Opening a group adds up to two more, five in all: the next best models from any maker, each once. These may also be picks in another group, and they do not affect the dial.
