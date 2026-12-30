@@ -149,11 +149,12 @@ function dial() {
   const move = (to) => { play(false); now = Math.max(0, Math.min(limit, to)); const last = beads.filter((b) => b.stop <= now).sort((a, b) => b.stop - a.stop)[0]; if (last && now < limit) show(last.s.id); paint(); };
   const place = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left - C, e.clientY - b.top - C]; };
   const pick = ([x, y]) => { const price = tags.find((t) => Math.abs(t.x - x) < t.w / 2 && Math.abs(t.y - y) < t.h / 2); if (price) return price.b; const gap = (b) => Math.hypot(b.at[0] - x, b.at[1] - y), near = beads.reduce((p, q) => (gap(q) < gap(p) ? q : p)); return Math.hypot(x, y) < hole || gap(near) > 44 ? null : near; };
-  let start = null, dragged = false;
-  box.onpointerdown = (e) => { if (e.button || e.target.closest('button')) return; start = [e.clientX, e.clientY]; dragged = false; box.setPointerCapture(e.pointerId); };
+  let start = null, dragged = false, wait = 0, aim, spot = null; const calm = () => { clearTimeout(wait); aim = undefined; };
+  box.onpointerdown = (e) => { if (e.button || e.target.closest('button')) return; calm(); start = [e.clientX, e.clientY]; dragged = false; box.setPointerCapture(e.pointerId); };
   box.onpointermove = (e) => {
     const [x, y] = place(e);
-    if (!start) { if (e.pointerType !== 'mouse') return; const near = pick([x, y]); light(near?.model ?? null, near?.s.id); if (near) show(near.s.id); return; }
+    if (!start) { if (e.pointerType !== 'mouse') return; const near = pick([x, y]), still = !spot || (spot[0] === e.screenX && spot[1] === e.screenY); spot = [e.screenX, e.screenY]; light(near?.model ?? null, near?.s.id);
+      if (!still && near?.s.id !== aim) { clearTimeout(wait); aim = near?.s.id; if (near) wait = setTimeout(show, 300, aim); } return; } // the panel changes only when the mouse settles on a dot, not when it passes over or the page scrolls under it
     const first = !dragged; if (first && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 7) return;
     if (first) { dragged = true; light(null); box.classList.add('drag'); }
     if (Math.hypot(x, y) < 12) return; // too close to the centre to have a direction
@@ -162,7 +163,7 @@ function dial() {
   };
   box.onpointerup = (e) => { if (start && !dragged) { const near = pick(place(e)); if (near) show(near.s.id); } start = null; box.classList.remove('drag'); };
   box.onpointercancel = () => { start = null; box.classList.remove('drag'); };
-  box.onpointerleave = (e) => { if (e.pointerType === 'mouse' && !start) light(null); };
+  box.onpointerleave = (e) => { if (e.pointerType === 'mouse' && !start) { calm(); spot = null; light(null); } };
   canvas.onkeydown = (e) => { const to = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, Home: 0, End: limit }[e.key]; if (to !== undefined) { e.preventDefault(); move(to); } };
   paint();
 }
