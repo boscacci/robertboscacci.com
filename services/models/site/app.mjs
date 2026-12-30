@@ -6,14 +6,16 @@ const span = (v, s) => `${s.minutes === null ? '~' : ''}${v < 10 ? one(v) : Math
 const LEVELS = { none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' };
 const MAKERS = ['Anthropic', 'Google', 'OpenAI', 'xAI'], colour = (maker) => `var(--${MAKERS.includes(maker) ? maker : 'other'})`;
 const dot = (maker) => { const i = el('i', undefined, 'dot'); i.style.background = colour(maker); return i; };
-const MAIN = 'frontier'; // supplies the chart, the picks and the first three tabs
+const MAIN = 'average'; // of FrontierCode and CursorBench; supplies the dial, the groups, the chart and the first two tabs
+const PAIR = { frontier: 'FrontierCode', cursor: 'CursorBench' };
 const of = (bench, key = 'score') => (s) => s[bench]?.[key] ?? null;
 const MEASURES = { // label, value, format, note, and the benchmark whose picks and underlines apply
-  score: ['Score', of(MAIN), one, 'FrontierCode’s score, out of 100, for code a maintainer would merge. Higher is better.', MAIN],
-  cost: ['Cost', of(MAIN, 'cost'), money, 'Average dollars per FrontierCode task. Lower is better.', MAIN],
-  tokens: ['Tokens', of(MAIN, 'tokens'), short, 'Average output tokens per FrontierCode task.', MAIN],
-  time: ['Minutes', (s) => s.time, span, 'Average minutes per LiveBench task. LiveBench times one level per model. Values marked ~ are estimates: that time, scaled by the tokens FrontierCode counts at each level.'],
-  cursor: ['CursorBench', of('cursor'), one, 'CursorBench’s score on coding-agent tasks, out of 100, with its cost per task.', 'cursor'],
+  score: ['Score', of(MAIN), one, 'The average of FrontierCode and CursorBench, both on FrontierCode’s 100-point scale. A model only one of them has tested keeps that one’s score. Higher is better.', MAIN],
+  cost: ['Cost', of(MAIN, 'cost'), money, 'Dollars per task, averaged the same way at FrontierCode’s price level. Lower is better.', MAIN],
+  tokens: ['Tokens', of('frontier', 'tokens'), short, 'Average output tokens per FrontierCode task.'],
+  time: ['Minutes', (s) => s.time, span, 'Average minutes per LiveBench task. LiveBench times one level per model. Values marked ~ are estimates: that time, scaled by the tokens each level uses on FrontierCode and CursorBench.'],
+  frontier: ['FrontierCode', of('frontier'), one, 'FrontierCode’s own score, out of 100, for code a maintainer would merge, with its cost per task.', 'frontier'],
+  cursor: ['CursorBench', of('cursor'), one, 'CursorBench’s own score on coding-agent tasks, out of 100, with its cost per task.', 'cursor'],
   game: ['GameBench 2', of('game'), one, 'GameBench 2 has models write programs that play strategy games against each other. Its score is relative to the field, out of 100, with the cost per program. It tests up to three levels per model.', 'game'],
   arc: ['ARC-AGI-2', (s) => s.arc, one, 'ARC-AGI-2 tests abstract puzzles, so it checks whether a level holds up outside coding. Out of 100; higher is better.'],
 };
@@ -33,16 +35,16 @@ function words() {
   $('picks').replaceChildren(...tiers.flatMap((t) => {
     const head = el('tr', undefined, 'tier'), th = el('th', TIERS[t.key][0]); th.colSpan = 4; th.scope = 'rowgroup'; th.append(el('small', TIERS[t.key][1])); head.append(th);
     return [head, ...t.ids.map((id) => {
-      const s = by.get(id), tr = el('tr'), first = el('td'), on = runs.some((r) => r.id === s.model), name = el(on ? 'button' : 'span'); name.append(dot(model.get(s.model).maker), title(s)); first.append(name);
+      const s = by.get(id), tr = el('tr'), first = el('td'), on = runs.some((r) => r.id === s.model), name = el(on ? 'button' : 'span'); name.append(dot(model.get(s.model).maker), title(s)); first.append(name); const from = Object.keys(s[MAIN].parts); if (from.length < 2) first.append(el('small', `${PAIR[from[0]]} only`));
       if (on) { name.type = 'button'; tr.className = 'go'; tr.onclick = () => { show(id); $('dial').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; }
       tr.append(first, el('td', one(s[MAIN].score)), el('td', money(s[MAIN].cost)), el('td', s.time === null ? '–' : span(s.time, s))); return tr;
     })];
   }));
   $('legend').replaceChildren(...[...new Set(data.models.map((m) => m.maker))].sort().map((maker) => { const li = el('li'); li.append(dot(maker), maker); return li; }));
-  $('how').textContent = 'Chosen again every morning from FrontierCode’s scores and costs, with one setting per maker in each group. Planners and everyday models must reach 60% of the top score, and quick ones a third of it. Everyday and quick models must cost no more than the typical setting, and quick ones must also be faster than it. Tap one to see it on the dial.';
+  $('how').textContent = 'Chosen again every morning from the average of two coding benchmarks, FrontierCode and CursorBench, with one setting per maker in each group. They often disagree, so tap a setting to see both. CursorBench scores higher throughout, so its scores are first put on FrontierCode’s scale; the table below has the originals. “Only” marks one that a single benchmark has tested. Planners and everyday models must reach 60% of the top score, and quick ones a third of it. Everyday and quick models must cost no more than the typical setting, and quick ones must also be faster than it.';
   const rough = runs.filter((r) => r.levels.some((s) => s.rough)).map((r) => model.get(r.id).name);
   const far = runs.flatMap((r) => r.levels).filter((s) => s.time > limit).map((s) => `${title(s)} (${span(s.time, s)} min)`);
-  $('timing').textContent = `Today’s showcased models come first, then the best value. A bigger coin costs more. A white ring marks a showcased level, or a model’s best level for its price, and the all-white coin is the one in the panel. The top two in each group show their price. Costs are from FrontierCode. LiveBench times one level per model; the rest are estimated from tokens used and marked ~.${rough.length ? ` It hasn’t timed ${list(rough)} yet, so those times are rough guesses from the maker’s other models.` : ''}${far.length ? ` Over ${limit} minutes, so only in the panel: ${list(far)}.` : ''}`;
+  $('timing').textContent = `Today’s showcased models come first, then the best value. A bigger coin costs more. A white ring marks a showcased level, or a model’s best level for its price, and the all-white coin is the one in the panel. The top two in each group show their price. Costs are averaged from FrontierCode and CursorBench. LiveBench times one level per model; the rest are estimated from tokens used and marked ~.${rough.length ? ` It hasn’t timed ${list(rough)} yet, so those times are rough guesses from the maker’s other models.` : ''}${far.length ? ` Over ${limit} minutes, so only in the panel: ${list(far)}.` : ''}`;
   $('intro').textContent = 'The newest version of each model, at each level it offers. An underlined value is a level that nothing beats: no other setting scores as high for less on that benchmark. The last column is LiveBench, which tests each model at one level only.';
   $('fresh').textContent = `${Date.now() - new Date(data.checkedAt) > 50 * 3600e3 ? 'Updates have stopped; these are the last good numbers. ' : ''}Checked ${day(data.checkedAt, 'America/Los_Angeles')}, with LiveBench’s ${day(data.release, 'UTC')} release.`;
 }
@@ -50,7 +52,7 @@ function words() {
 function grid() {
   const [name, value, show, note, key] = MEASURES[measure], has = data.settings.filter((s) => value(s) !== null), levels = Object.keys(LEVELS).filter((l) => has.some((s) => s.level === l));
   const chosen = key === MAIN ? picked : new Set(key ? bench(key).picks.map((p) => p.id) : []), rows = data.models.filter((m) => has.some((s) => s.model === m.id)), absent = data.models.filter((m) => !rows.includes(m)).map((m) => m.name);
-  const peak = (m) => Math.max(...has.filter((s) => s.model === m.id).map(value)); if (['cursor', 'game', 'arc'].includes(measure)) rows.sort((a, b) => peak(b) - peak(a));
+  const peak = (m) => Math.max(...has.filter((s) => s.model === m.id).map(value)); if (['frontier', 'cursor', 'game', 'arc'].includes(measure)) rows.sort((a, b) => peak(b) - peak(a));
   $('tabs').replaceChildren(...Object.entries(MEASURES).map(([k, [label]]) => { const b = el('button', label); b.type = 'button'; b.setAttribute('aria-pressed', k === measure); b.onclick = () => { measure = k; grid(); $('tabs').querySelector('[aria-pressed=true]').focus(); }; return b; }));
   $('head').replaceChildren(el('th', 'Model'), ...levels.map((l) => el('th', LEVELS[l])), el('th', 'LiveBench'));
   $('grid').replaceChildren(...rows.map((m) => {
@@ -88,7 +90,7 @@ function dial() {
   const beads = rings.flatMap((r) => r.beads.map((b) => Object.assign(b, { hue: r.hue, model: r.id, at: at(r.r, b.stop) }))), hole = rings.at(-1).r - pitch * .8;
   const tags = []; // prices sit on their coins, or just above or below one when two would overlap
   for (const b of beads.filter((b) => priced.has(b.s.id))) {
-    const text = money(b.s[MAIN].cost), w = g.measureText(text).width + type, h = type * 1.55, x = b.at[0] >= 0 ? Math.max(b.at[0], w / 2 + 2) : b.at[0];
+    const text = money(b.s[MAIN].cost), w = g.measureText(text).width + type, h = type * 1.55, clear = small && Math.abs(b.at[1]) < 32 ? w / 2 + 27 : 0, x = b.at[0] >= 0 ? Math.max(b.at[0], w / 2 + 2, clear) : Math.min(b.at[0], -clear); // off the names and the play button
     const y = [0, -1, 1, -2, 2].map((n) => b.at[1] + n * (h + 1)).find((y) => !tags.some((t) => Math.abs(t.x - x) < (t.w + w) / 2 + 1 && Math.abs(t.y - y) < h + 1)) ?? b.at[1];
     tags.push({ b, text, w, h, x, y });
   }
@@ -117,15 +119,16 @@ function dial() {
       }
       name?.setAttribute('opacity', faded ? .3 : 1);
     }
+    g.globalAlpha = 1; { // the hand, with a knob to grab
+      const a = at(hole, t), b = at(rim - 10, t), k = at(rim, t); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.shadowColor = '#fff'; g.shadowBlur = (rest ? 0 : 10) * scale; g.globalAlpha = rest ? .45 : 1; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.shadowBlur = 0;
+      g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(...k, small ? 8 : 9, 0, 7); g.fill();
+    }
     for (const { b, text, w, h, x, y } of tags) if (rest || t >= b.stop) {
       const here = b.s.id === card; g.globalAlpha = chosen && chosen.id !== b.model ? .25 : 1;
       g.shadowColor = '#000000b0'; g.shadowBlur = 5 * scale; g.fillStyle = here ? '#fff' : b.hue; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill(); g.shadowBlur = 0;
       g.fillStyle = '#101012'; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + type * .06);
     }
-    g.globalAlpha = 1; { // the hand, with a knob to grab
-      const a = at(hole, t), b = at(rim - 10, t), k = at(rim, t); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.shadowColor = '#fff'; g.shadowBlur = (rest ? 0 : 10) * scale; g.globalAlpha = rest ? .45 : 1; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.shadowBlur = 0;
-      g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(...k, small ? 8 : 9, 0, 7); g.fill();
-    }
+    g.globalAlpha = 1;
     const s = chosen && by.get(level ?? chosen.beads.find((b) => b.star).s.id), done = rest ? beads.length : beads.filter((b) => t >= b.stop).length;
     $('read-top').textContent = s ? brief(title(s)) : rest ? `${runs.length} models` : `${done} of ${beads.length} levels`;
     $('read-big').textContent = small ? `${Math.round(t)} min` : s ? span(s.time, s) : rest ? String(beads.length) : one(t); $('read-unit').textContent = s || !rest ? 'minutes' : 'reasoning levels';
@@ -160,7 +163,8 @@ function show(id) {
   const go = show, step = (n) => () => { const to = runs[(i + n + runs.length) % runs.length]; go(to.levels.find((l) => to.featured.includes(l.id)).id); };
   $('card').hidden = false; $('card-name').replaceChildren(dot(model.get(s.model).maker), model.get(s.model).name); $('prev').onclick = step(-1); $('next').onclick = step(1);
   $('card-levels').replaceChildren(...run.levels.map((l) => { const b = el('button', LEVELS[l.level]); b.type = 'button'; b.setAttribute('aria-pressed', l.id === id); b.onclick = () => { go(l.id); $('card-levels').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }; return b; }));
-  $('card-score').textContent = one(s[MAIN].score); $('card-cost').textContent = money(s[MAIN].cost); $('card-time').textContent = span(s.time, s); $('card-time').previousElementSibling.textContent = s.rough ? 'Minutes (rough)' : 'Minutes'; paint();
+  $('card-score').textContent = one(s[MAIN].score); $('card-cost').textContent = money(s[MAIN].cost); $('card-time').textContent = span(s.time, s); $('card-time').previousElementSibling.textContent = s.rough ? 'Minutes (rough)' : 'Minutes';
+  $('card-from').textContent = Object.entries(PAIR).map(([k, name]) => `${name} ${k in s[MAIN].parts ? `${one(s[MAIN].parts[k])}${k === 'cursor' ? ' rescaled' : ''}` : 'untested'}`).join(' · '); paint();
 }
 function play(on, ms = 9000) { // from where the hand is, or from the top if it has finished
   cancelAnimationFrame(frame); $('play').classList.toggle('on', on); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (!on) return;
@@ -195,7 +199,7 @@ function map() {
     const b = box.getBoundingClientRect(), far = (s) => Math.hypot(x(s.cost) - e.clientX + b.left, y(s.score) - e.clientY + b.top), s = all.reduce((p, q) => (far(q) < far(p) ? q : p));
     tip.hidden = far(s) > 24; light(tip.hidden ? null : s.model); if (tip.hidden) return;
     const winner = s.beatenBy.length && by.get(s.beatenBy.find((id) => by.has(id)));
-    tip.replaceChildren(el('b', title(s)), el('span', `Score ${one(s.score)} for ${money(s.cost)} a task`), ...[['CursorBench', s.cursor?.score], ['GameBench 2', s.game?.score], ['ARC-AGI-2', s.arc]].filter(([, v]) => v != null).map(([k, v]) => el('span', `${k}: ${one(v)}`)), el('span', winner ? `Beaten by ${title(winner)}` : s.beatenBy.length ? 'Beaten by a model not shown' : 'Nothing scores as high for less'));
+    tip.replaceChildren(el('b', title(s)), el('span', `Score ${one(s.score)} for ${money(s.cost)} a task`), ...[['FrontierCode', s.frontier?.score], ['CursorBench', s.cursor?.score], ['GameBench 2', s.game?.score], ['ARC-AGI-2', s.arc]].filter(([, v]) => v != null).map(([k, v]) => el('span', `${k}: ${one(v)}`)), el('span', winner ? `Beaten by ${title(winner)}` : s.beatenBy.length ? 'Beaten by a model not shown' : 'Nothing scores as high for less'));
     const w = tip.offsetWidth, px = x(s.cost) + 14; tip.style.transform = `translate(${Math.max(0, px + w > W ? px - w - 28 : px)}px,${Math.min(H - tip.offsetHeight, y(s.score) + 14)}px)`;
   };
   box.onpointermove = show; box.onclick = show; box.onpointerleave = () => { tip.hidden = true; light(null); };
