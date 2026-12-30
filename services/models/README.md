@@ -15,12 +15,19 @@ FrontierCode supplies the chart, the picks and the main table because it adds ne
 - **Contenders:** settings within 10 points of the top score on a benchmark, and on ARC-AGI-2 too if it has been tested there. Each benchmark has its own contenders and picks.
 - **Best balance:** the contender with the highest combined position on score and cost (cost on a log scale), among those no other contender beats.
 - **Beaten:** another setting scores at least as high for no more money on the same benchmark, and is better on one of the two.
-- **Shown:** the newest version in each Anthropic, Google, OpenAI and xAI family, if released in the last 180 days, plus other makers' contenders. A model that only GameBench 2 lists needs a release date in Epoch's metadata.
+- **Shown:** the newest version in each Anthropic, Google, OpenAI and xAI family, if released in the last 180 days, plus other makers' contenders and anything showcased or on the dial. A model that only GameBench 2 lists needs a release date in Epoch's metadata.
 - **Time:** LiveBench times each model at one level. The other levels are estimates, marked ~: LiveBench's minutes scaled by the output tokens FrontierCode counts at each level. On December 30, 2026, GameBench 2's timings showed a level's time per token typically within 16% of the same model's top level, and FrontierCode's and CursorBench's token ratios agreed within 17%. In both checks about one in ten was off by nearly double.
-- **On the dial:** ten models at every level: the two top scorers, the two quickest that score at least half the top, then the best value. It rings today's picks, or each other model's best-value level.
+- **New models:** nothing is listed by hand. A model appears the morning after FrontierCode publishes it. A new version replaces the old one only once FrontierCode has scored it. Its maker comes from whichever source knows the family, or else the first word of its name. Until LiveBench times it, its times are rough guesses from the median time per token of its maker's other models, and a maker with no timed models has none.
+- **Showcased:** three groups, each with the best setting from up to three makers. No setting is in two groups, filled in this order:
+  - *Planning only:* the highest score, at any price. At least 60% of the top score.
+  - *Everyday work:* the best value (score and log cost weighed equally). At least 60% of the top score, for no more than the median cost.
+  - *Quick and cheap:* the lowest cost times minutes. At least a third of the top score, at or under the median cost and time. A rough time doesn't count.
+
+  Medians cover settings that reach a third of the top score. Every cut-off is relative, so it moves as models improve.
+- **On the dial:** ten models at every level: the showcased ones, then the best value. It rings showcased settings, or each other model's best-value level. A model with no time can't be on it.
 
 **Licensing:** GameBench 2 and LiveBench are CC BY 4.0. FrontierCode, CursorBench and ARC-AGI-2 publish no reuse licence for their scores; the page credits and links them. Epoch's own results are CC BY 4.0, but its hub says third-party results keep their original licensing. Cursor's and ARC Prize's own pages are not read, because their terms restrict automated access. Artificial Analysis results are deliberately not used.
 
 If a run fails, the last good data stays online and the `models-leaderboard-failed` alarm notifies `NotifyMe`. A redesign of FrontierCode's page, a renamed column in Epoch's files or a change to LiveBench's page script are the likeliest causes.
 
-Deploy with `scripts/deploy-models.sh` (needs AWS CLI, OpenTofu, Node 22 and Python 3). Test with `npm run test:models`.
+Deploy a merged commit with `scripts/deploy-models.sh dev` (needs AWS CLI, OpenTofu, Node 22 and Python 3) and try it at <https://models-dev.robertboscacci.com>. Once someone approves it, tag that commit `models/vX.Y.Z`, record the approval in its GitHub release and run `scripts/deploy-models.sh production`, which refuses anything dev isn't already running. To roll back, do the same from an earlier tag; `models/v1.1.0` and older use the old script, which takes no argument. Test with `npm run test:models`.

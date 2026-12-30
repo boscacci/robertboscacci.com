@@ -17,33 +17,39 @@ const MEASURES = { // label, value, format, note, and the benchmark whose picks 
   game: ['GameBench 2', of('game'), one, 'GameBench 2 has models write programs that play strategy games against each other. Its score is relative to the field, out of 100, with the cost per program. It tests up to three levels per model.', 'game'],
   arc: ['ARC-AGI-2', (s) => s.arc, one, 'ARC-AGI-2 tests abstract puzzles, so it checks whether a level holds up outside coding. Out of 100; higher is better.'],
 };
-let data, model, by, picked, runs, lap, measure = 'score', focus = null, level = null, now = 0, frame = 0, paint = () => {};
+let data, model, by, picked, runs, lap, measure = 'score', focus = null, level = null, card = null, now = 0, frame = 0, paint = () => {};
 const title = (s) => `${model.get(s.model).name} ${LEVELS[s.level]}`;
 const day = (iso, zone) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: zone });
 
-const bench = (key) => data.benchmarks.find((b) => b.key === key), role = (key, name) => by.get(bench(key).picks.find((p) => p.roles.includes(name)).id);
+const bench = (key) => data.benchmarks.find((b) => b.key === key);
 const list = (names) => new Intl.ListFormat('en').format(names);
 
+const TIERS = { // heading, what it's for, and how the opening line names it
+  plan: ['Planning only', 'The highest scores, at any price.', 'Plan with '], work: ['Everyday work', 'Strong scores for a middling price or less.', 'do most work with '], quick: ['Quick and cheap', 'The least time and money for simpler jobs.', 'hand quick, cheap jobs to '],
+};
 function words() {
-  const best = role(MAIN, 'Best balance'), top = role(MAIN, 'Top score'), b = (t) => el('b', t);
-  $('lede').replaceChildren(b(title(best)), ' is the best balance on FrontierCode: a score of ', b(one(best[MAIN].score)), ' for ', b(money(best[MAIN].cost)), ' a task.',
-    ...(top === best ? [' It also has the top score there.'] : [' The top scorer, ', b(title(top)), `, gets ${one(top[MAIN].score)} for ${money(top[MAIN].cost)}.`]),
-    ` The best balance on CursorBench is ${title(role('cursor', 'Best balance'))}, and on GameBench 2 it’s ${title(role('game', 'Best balance'))}.`);
-  $('picks').replaceChildren(...bench(MAIN).picks.map((p) => ({ s: by.get(p.id), roles: p.roles })).sort((a, z) => z.s[MAIN].score - a.s[MAIN].score).map(({ s, roles }) => {
-    const tr = el('tr'), first = el('td'); first.append(dot(model.get(s.model).maker), title(s), el('small', roles.map((r, i) => (i ? r[0].toLowerCase() + r.slice(1) : r)).join(', ')));
-    tr.append(first, el('td', one(s[MAIN].score)), el('td', money(s[MAIN].cost))); return tr;
+  const tiers = data.tiers.filter((t) => t.ids.length);
+  $('lede').replaceChildren(...tiers.flatMap((t, i) => [`${i ? `,${i === tiers.length - 1 ? ' and' : ''} ` : ''}${i ? TIERS[t.key][2] : TIERS[t.key][2][0].toUpperCase() + TIERS[t.key][2].slice(1)}`, el('b', title(by.get(t.ids[0])))]), '.');
+  $('picks').replaceChildren(...tiers.flatMap((t) => {
+    const head = el('tr', undefined, 'tier'), th = el('th', TIERS[t.key][0]); th.colSpan = 4; th.scope = 'rowgroup'; th.append(el('small', TIERS[t.key][1])); head.append(th);
+    return [head, ...t.ids.map((id) => {
+      const s = by.get(id), tr = el('tr'), first = el('td'), on = runs.some((r) => r.id === s.model), name = el(on ? 'button' : 'span'); name.append(dot(model.get(s.model).maker), title(s)); first.append(name);
+      if (on) { name.type = 'button'; tr.className = 'go'; tr.onclick = () => { light(s.model, id); show(id); $('dial').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; }
+      tr.append(first, el('td', one(s[MAIN].score)), el('td', money(s[MAIN].cost)), el('td', s.time === null ? '–' : span(s.time, s))); return tr;
+    })];
   }));
   $('legend').replaceChildren(...[...new Set(data.models.map((m) => m.maker))].sort().map((maker) => { const li = el('li'); li.append(dot(maker), maker); return li; }));
-  $('how').textContent = `Scores and costs are from FrontierCode, which covers every level of the newest models. A pick must be within ${data.within} points of the top score there, and on ARC-AGI-2 if it has been tested${data.untested.length ? ` (${list(data.untested)} ${data.untested.length > 1 ? 'haven’t' : 'hasn’t'} been)` : ''}. Best balance weighs score and cost equally among picks no other setting beats.`;
+  $('how').textContent = 'Chosen again every morning from FrontierCode’s scores and costs, with one setting per maker in each group. Planners and everyday models must reach 60% of the top score, and quick ones a third of it. Everyday and quick models must cost no more than the typical setting, and quick ones must also be faster than it. Tap one to see it on the dial.';
+  const rough = runs.filter((r) => r.levels.some((s) => s.rough)).map((r) => model.get(r.id).name);
   const far = runs.flatMap((r) => r.levels).filter((s) => s.time > EDGE * lap).map((s) => `${title(s)} (${span(s.time, s)} min)`);
-  $('timing').textContent = `${runs.length} models at every reasoning level: the top scorers, the quickest and the best value. A ringed coin is a model’s best level for its price, or one of today’s picks, and a bigger coin costs more per FrontierCode task. One lap is ${lap} minutes. LiveBench times one level per model; the rest are estimated from tokens used and marked ~.${far.length ? ` ${list(far)} ${far.length > 1 ? 'run' : 'runs'} off the dial.` : ''} Tap or point at a coin for its numbers.`;
+  $('timing').textContent = `${runs.length} models at every reasoning level: today’s showcased ones, then the best value. A white ring marks a showcased level, or a model’s best level for its price. Scores and costs are from FrontierCode. One lap is ${lap} minutes. LiveBench times one level per model; the rest are estimated from tokens used and marked ~.${rough.length ? ` It hasn’t timed ${list(rough)} yet, so those times are rough guesses from the maker’s other models.` : ''}${far.length ? ` ${list(far)} ${far.length > 1 ? 'run' : 'runs'} off the dial.` : ''}`;
   $('intro').textContent = 'The newest version of each model, at each level it offers. An underlined value is a level that nothing beats: no other setting scores as high for less on that benchmark. The last column is LiveBench, which tests each model at one level only.';
   $('fresh').textContent = `${Date.now() - new Date(data.checkedAt) > 50 * 3600e3 ? 'Updates have stopped; these are the last good numbers. ' : ''}Checked ${day(data.checkedAt, 'America/Los_Angeles')}, with LiveBench’s ${day(data.release, 'UTC')} release.`;
 }
 
 function grid() {
   const [name, value, show, note, key] = MEASURES[measure], has = data.settings.filter((s) => value(s) !== null), levels = Object.keys(LEVELS).filter((l) => has.some((s) => s.level === l));
-  const chosen = new Set(key ? bench(key).picks.map((p) => p.id) : []), rows = data.models.filter((m) => has.some((s) => s.model === m.id)), absent = data.models.filter((m) => !rows.includes(m)).map((m) => m.name);
+  const chosen = key === MAIN ? picked : new Set(key ? bench(key).picks.map((p) => p.id) : []), rows = data.models.filter((m) => has.some((s) => s.model === m.id)), absent = data.models.filter((m) => !rows.includes(m)).map((m) => m.name);
   const peak = (m) => Math.max(...has.filter((s) => s.model === m.id).map(value)); if (['cursor', 'game', 'arc'].includes(measure)) rows.sort((a, b) => peak(b) - peak(a));
   $('tabs').replaceChildren(...Object.entries(MEASURES).map(([k, [label]]) => { const b = el('button', label); b.type = 'button'; b.setAttribute('aria-pressed', k === measure); b.onclick = () => { measure = k; grid(); $('tabs').querySelector('[aria-pressed=true]').focus(); }; return b; }));
   $('head').replaceChildren(el('th', 'Model'), ...levels.map((l) => el('th', LEVELS[l])), el('th', 'LiveBench'));
@@ -58,16 +64,17 @@ function grid() {
     }), last);
     tr.onpointerenter = () => light(m.id); tr.onpointerleave = () => light(null); return tr;
   }));
-  $('note').textContent = `${note}${chosen.size ? ` Shaded cells are ${key === MAIN ? 'today’s picks' : `the picks on ${name}`}.` : ''}${absent.length ? ` No results yet: ${list(absent)}.` : ''}`;
+  $('note').textContent = `${note}${chosen.size ? ` Shaded cells are ${key === MAIN ? 'today’s showcased settings' : `the picks on ${name}`}.` : ''}${absent.length ? ` No results yet: ${list(absent)}.` : ''}`;
 }
 
 const light = (id, at = null) => { if (focus === id && level === at) return; focus = id; level = at; paint(); for (const g of $('map').querySelectorAll('g[data-model]')) { g.classList.toggle('dim', focus !== null && g.dataset.model !== focus); g.classList.toggle('lit', g.dataset.model === focus); } };
 // The dial: a hand sweeps one lap, and a coin lands on a model's ring as each of its reasoning levels finishes a task.
 const EDGE = .75; // no ring goes past three quarters of a lap; the names sit in the rest
 const brief = (n) => n.replace(/^(Claude|Gemini( \d+)?) /, '');
+const fit = (text, width) => { let t = text.textContent; while (t.length > 4 && text.getComputedTextLength() > width) { t = t.slice(0, -1).trimEnd(); text.textContent = `${t}…`; } };
 function dial() {
   const box = $('dial'), W = box.clientWidth, C = W / 2, small = W < 460, canvas = box.querySelector('canvas'), root = box.querySelector('svg'), g = canvas.getContext('2d'), scale = Math.min(3, devicePixelRatio || 1);
-  const rim = C - (small ? 14 : 20), outer = rim - (small ? 16 : 24), pitch = Math.min(34, (outer - (small ? 60 : 92)) / Math.max(1, runs.length - 1)), wide = pitch * .34, css = getComputedStyle(box), ink = (name) => css.getPropertyValue(name).trim();
+  const rim = C - (small ? 14 : 20), outer = rim - (small ? 16 : 24), pitch = Math.min(34, (outer - (small ? 48 : 92)) / Math.max(1, runs.length - 1)), wide = pitch * .34, css = getComputedStyle(box), ink = (name) => css.getPropertyValue(name).trim();
   canvas.width = canvas.height = Math.round(W * scale); root.replaceChildren(); root.setAttribute('viewBox', `${-C} ${-C} ${W} ${W}`);
   root.setAttribute('aria-label', `Dial of minutes per task. ${runs.flatMap((r) => r.levels).map((s) => `${title(s)}: ${span(s.time, s)}`).join(', ')}.`);
   const turn = (m) => m / lap * Math.PI * 2, at = (r, m) => [r * Math.sin(turn(m)), -r * Math.cos(turn(m))];
@@ -75,8 +82,8 @@ function dial() {
   const coin = Math.min(12, pitch * .62) / Math.sqrt(Math.max(...runs.flatMap((r) => r.levels).map((s) => s[MAIN].cost)));
   const rings = runs.map(({ id, levels, featured }, i) => {
     const r = outer - i * pitch, { maker, name } = model.get(id), first = levels.filter((s) => featured.includes(s.id));
-    const ring = { id, r, first, hue: ink(`--${MAKERS.includes(maker) ? maker : 'other'}`), beads: levels.map((s) => ({ s, stop: Math.min(s.time, EDGE * lap), off: s.time > EDGE * lap, star: featured.includes(s.id), size: Math.max(small ? 2.2 : 3.4, coin * Math.sqrt(s[MAIN].cost)) })) };
-    if (!small) ring.name = svg(root, 'text', { class: 'name', x: -10, y: -r }, `${brief(name)} ${first.map((s) => s.level).join(', ')}`);
+    const ring = { id, r, first, hue: ink(`--${MAKERS.includes(maker) ? maker : 'other'}`), beads: levels.map((s) => ({ s, stop: Math.min(s.time, EDGE * lap), off: s.time > EDGE * lap, star: featured.includes(s.id), size: Math.max(small ? 2.8 : 3.4, coin * Math.sqrt(s[MAIN].cost)) })) };
+    if (!small) ring.name = svg(root, 'text', { class: 'name', x: -10, y: -r }, `${brief(name)} ${first.map((s) => s.level).join(', ')}`), fit(ring.name, Math.sqrt(rim ** 2 - r ** 2) - 14);
     return ring;
   });
   const beads = rings.flatMap((r) => r.beads), last = Math.max(...beads.filter((b) => !b.off).map((b) => b.s.time));
@@ -110,16 +117,25 @@ function dial() {
     g.globalAlpha = 1;
     if (!rest) { const a = at(rings.at(-1).r - pitch, t), b = at(rim - 10, t); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.shadowColor = '#fff'; g.shadowBlur = 10 * scale; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.shadowBlur = 0; }
     const s = chosen && (by.get(level) ?? chosen.first[0]), done = beads.filter((b) => t >= b.stop).length;
-    $('read-top').textContent = s ? brief(title(s)) : rest ? `${runs.length} models` : `${done} of ${beads.length} levels`;
-    $('read-big').textContent = s ? span(s.time, s) : rest ? String(beads.length) : one(Math.min(t, last)); $('read-unit').textContent = s || !rest ? 'minutes' : 'reasoning levels';
-    $('read-more').textContent = s ? `${small ? '' : 'Scores '}${one(s[MAIN].score)} for ${money(s[MAIN].cost)}` : '';
+    $('read-top').textContent = s ? brief(small ? model.get(s.model).name : title(s)) : rest ? `${runs.length} models` : small ? `${done} of ${beads.length}` : `${done} of ${beads.length} levels`;
+    $('read-big').textContent = s ? span(s.time, s) : rest ? String(beads.length) : one(Math.min(t, last)); $('read-unit').textContent = s || !rest ? 'minutes' : small ? 'levels' : 'reasoning levels';
+    $('read-more').textContent = s && !small ? `Scores ${one(s[MAIN].score)} for ${money(s[MAIN].cost)}` : '';
   };
-  box.onpointermove = box.onclick = (e) => {
-    const b = box.getBoundingClientRect(), px = e.clientX - b.left - C, py = e.clientY - b.top - C, far = Math.hypot(px, py), ring = rings.reduce((p, q) => (Math.abs(q.r - far) < Math.abs(p.r - far) ? q : p));
-    if (Math.abs(ring.r - far) > pitch * .6) return light(null);
-    const gap = (bead) => { const [x, y] = at(ring.r, bead.stop); return Math.hypot(x - px, y - py); }; light(ring.id, ring.beads.reduce((p, q) => (gap(q) < gap(p) ? q : p)).s.id);
+  const spots = rings.flatMap((ring) => ring.beads.map((bead) => ({ id: bead.s.id, model: ring.id, at: at(ring.r, bead.stop) })));
+  box.onpointermove = box.onclick = (e) => { // the nearest coin wins, so a thumb doesn't have to hit one exactly
+    const b = box.getBoundingClientRect(), px = e.clientX - b.left - C, py = e.clientY - b.top - C, gap = (c) => Math.hypot(c.at[0] - px, c.at[1] - py), near = spots.reduce((p, q) => (gap(q) < gap(p) ? q : p));
+    if (Math.hypot(px, py) < rings.at(-1).r - pitch || gap(near) > 44) return light(null);
+    light(near.model, near.id); show(near.id);
   };
-  box.onpointerleave = () => light(null); paint();
+  box.onpointerleave = (e) => { if (e.pointerType === 'mouse') light(null); }; paint();
+}
+// The panel under the dial: one model at one level, with large buttons to change either.
+function show(id) {
+  if (card === id) return; card = id; const s = by.get(id), run = runs.find((r) => r.id === s.model), i = runs.indexOf(run);
+  const go = (next) => { light(by.get(next).model, next); show(next); }, step = (n) => () => { const to = runs[(i + n + runs.length) % runs.length]; go(to.levels.find((l) => to.featured.includes(l.id)).id); };
+  $('card').hidden = false; $('card-name').replaceChildren(dot(model.get(s.model).maker), model.get(s.model).name); $('prev').onclick = step(-1); $('next').onclick = step(1);
+  $('card-levels').replaceChildren(...run.levels.map((l) => { const b = el('button', LEVELS[l.level]); b.type = 'button'; b.setAttribute('aria-pressed', l.id === id); b.onclick = () => { go(l.id); $('card-levels').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }; return b; }));
+  $('card-score').textContent = one(s[MAIN].score); $('card-cost').textContent = money(s[MAIN].cost); $('card-time').textContent = span(s.time, s); $('card-time').previousElementSibling.textContent = s.rough ? 'Minutes (rough)' : 'Minutes';
 }
 function sweep(ms) {
   cancelAnimationFrame(frame); let from;
@@ -161,11 +177,12 @@ function map() {
 
 try {
   const response = await fetch('data.json'); if (!response.ok) throw new Error(String(response.status));
-  data = await response.json(); model = new Map(data.models.map((m) => [m.id, m])); by = new Map(data.settings.map((s) => [s.id, s])); picked = new Set(bench(MAIN).picks.map((p) => p.id));
+  data = await response.json(); model = new Map(data.models.map((m) => [m.id, m])); by = new Map(data.settings.map((s) => [s.id, s])); picked = new Set(data.tiers.flatMap((t) => t.ids));
   runs = data.dial.map((d) => ({ id: d.model, featured: d.featured, levels: data.settings.filter((s) => s.model === d.model && s.time !== null && s[MAIN]) }));
   const reach = (r) => Math.max(...r.levels.filter((s) => r.featured.includes(s.id)).map((s) => s.time)); runs.sort((a, z) => reach(a) - reach(z)); // quickest outside, where close finishes have room
   const need = Math.max(0, ...runs.flatMap((r) => r.levels).map((s) => s.time)) / EDGE; lap = [6, 12, 18, 24, 30, 36, 48, 60, 90].find((v) => v >= need) ?? 90; now = lap;
   words(); grid();
+  if (runs.length) show((runs.flatMap((r) => r.levels).find((s) => s.id === data.tiers.find((t) => t.key === 'work').ids[0]) ?? runs[0].levels[0]).id);
   const watch = (box, draw) => { let width = 0; new ResizeObserver(() => { const w = box.clientWidth; if (w > 99 && w !== width) { const first = !width; width = w; draw(first); } }).observe(box); };
   watch($('map'), map);
   if (runs.length) watch($('dial'), (first) => { dial(); if (first && !matchMedia('(prefers-reduced-motion: reduce)').matches) { $('start').hidden = false; $('start').onclick = (e) => { e.stopPropagation(); sweep(7000); }; sweep(4500); } });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateRawSync } from 'node:zlib';
-import { build, choose, collect, curate, frontierCode, gameBench, latestRelease, liveBench, parseCsv, unzip } from '../services/models/leaderboard.mjs';
+import { build, choose, collect, frontierCode, gameBench, latestRelease, liveBench, parseCsv, showcase, unzip } from '../services/models/leaderboard.mjs';
 
 // A small zip in the same layout as Epoch AI's download.
 function zip(files) {
@@ -59,7 +59,7 @@ test('lists every reasoning level of each model', () => {
 });
 test('joins every source to the exact level', () => {
   const data = make(), result = { score: 64, cost: 16, tokens: 5000, beatenBy: ['gpt-6-3-b_max', 'gpt-6-3-b_xhigh'], contender: true };
-  assert.deepEqual(find(data, 'claude-a-5-6_max'), { id: 'claude-a-5-6_max', model: 'claude-a-5-6', level: 'max', frontier: result, cursor: result, game: { ...result, cost: .16, tokens: null }, arc: 90, live: 90, minutes: 10, time: 10 });
+  assert.deepEqual(find(data, 'claude-a-5-6_max'), { id: 'claude-a-5-6_max', model: 'claude-a-5-6', level: 'max', frontier: result, cursor: result, game: { ...result, cost: .16, tokens: null }, arc: 90, live: 90, minutes: 10, time: 10, rough: false });
   assert.equal(find(data, 'claude-a-5-6_high').live, null, 'LiveBench only tested max');
 });
 test('shows a new model at every level although CursorBench has not tested it', () => {
@@ -72,20 +72,50 @@ test('shows a new model at every level although CursorBench has not tested it', 
 });
 test('estimates time at untested levels from the tokens each one uses', () => {
   const data = make();
-  assert.deepEqual(data.settings.filter((s) => s.model === 'claude-a-5-6').map((s) => [s.level, s.time, s.minutes]), [['low', 2, null], ['medium', 4, null], ['high', 6, null], ['xhigh', 8, null], ['max', 10, 10]]);
-  assert.equal(find(data, 'gpt-6-3-b_max').time, null, 'LiveBench has not timed this model at any level');
+  assert.deepEqual(data.settings.filter((s) => s.model === 'claude-a-5-6').map((s) => [s.level, s.time, s.minutes, s.rough]), [['low', 2, null, false], ['medium', 4, null, false], ['high', 6, null, false], ['xhigh', 8, null, false], ['max', 10, 10, false]]);
+  assert.equal(find(data, 'gpt-6-3-b_max').time, null, 'no model from this maker has been timed');
 });
-test('the dial holds the best models at every level and features the best value ones', () => {
-  const s = (model, level, score, cost, time) => ({ id: `${model}_${level}`, model, level, time, frontier: { score, cost } });
-  const all = [s('top', 'low', 56, 1.3, 3), s('top', 'max', 58, 12, 35), s('sol', 'low', 33, 1, 3), s('sol', 'max', 44, 1.3, 12), s('poor', 'low', 21, 4, 11), s('poor', 'max', 29, 14, 32), s('untimed', 'max', 57, .1, null)];
-  assert.deepEqual(curate(all, ['top_low', 'top_max'], 2), [{ model: 'top', featured: ['top_low', 'top_max'] }, { model: 'sol', featured: ['sol_max'] }]);
-  assert.deepEqual(curate(all, [], 9).map((d) => d.model), ['top', 'sol', 'poor'], 'a model nobody has timed cannot go on a clock');
+test('a new model joins the clock with a rough time until LiveBench has tested it', () => {
+  const data = make(files(), { frontier: [...rows, ...extra('Claude New 6', 'Anthropic', 50).map((r) => ({ ...r, tokens: 2500 }))] });
+  assert.deepEqual([find(data, 'claude-new-6_max').time, find(data, 'claude-new-6_max').rough], [5, true], 'from the maker’s usual minutes per token');
+  assert.ok(data.dial.some((d) => d.model === 'claude-new-6'));
 });
-test('the dial keeps the top scorers and the quickest models even when they are poor value', () => {
-  const s = (model, score, cost, time) => ({ id: `${model}_max`, model, level: 'max', time, frontier: { score, cost } });
-  const cheap = [1, 2, 3, 4].map((i) => s(`cheap${i}`, 50, .1 * i, 20)), got = curate([...cheap, s('strong', 60, 90, 60), s('quick', 40, 80, 1), s('quick-but-weak', 5, 80, .5)], [], 4).map((d) => d.model);
-  assert.ok(got.includes('strong') && got.includes('quick') && !got.includes('quick-but-weak'));
-  assert.equal(got.length, 4);
+test('a cheap model from a maker nobody has listed yet can still be showcased', () => {
+  const fresh = extra('Newcomer Flash 2', null, 0).map((r) => ({ ...r, score: 40, cost: .02 + r.cost / 1e4 })), data = make(files(), { frontier: [...rows, ...fresh] });
+  assert.equal(data.models.find((m) => m.id === 'newcomer-flash-2').maker, 'Newcomer');
+  assert.ok(data.tiers.find((t) => t.key === 'work').ids.some((id) => id.startsWith('newcomer-flash-2')));
+  const listed = make(files(), { frontier: [...rows, ...fresh], game: [...rows, ...extra('Newcomer Flash 1', 'New Lab', 30)] });
+  assert.equal(listed.models.find((m) => m.id === 'newcomer-flash-2').maker, 'New Lab', 'another site names the maker of an earlier version');
+});
+test('leaves the build number out of a model’s name but keeps the newest build', () => {
+  const data = make(files(), { frontier: [...rows, ...extra('Claude Z Flash 1017', 'Anthropic', 45), ...extra('Claude Z Flash 1214', 'Anthropic', 45)] });
+  assert.deepEqual(data.models.filter((m) => m.name.startsWith('Claude Z')).map((m) => [m.id, m.name]), [['claude-z-flash-1214', 'Claude Z Flash']]);
+});
+test('a new version replaces the old one only once it has FrontierCode results', () => {
+  const next = extra('GPT-6.4 B', 'OpenAI', 70);
+  assert.deepEqual(make(files(), { game: [...rows, ...next] }).models.filter((m) => m.maker === 'OpenAI').map((m) => m.name), ['GPT-6.3 B']);
+  assert.deepEqual(make(files(), { frontier: [...rows, ...next], game: rows }).models.filter((m) => m.maker === 'OpenAI').map((m) => m.name), ['GPT-6.4 B']);
+});
+const setting = (id, score, cost, time, rough = false) => ({ id, model: id.split('_')[0], level: id.split('_')[1], time, rough, frontier: { score, cost } });
+const makers = new Map([['opus', 'A'], ['sonnet', 'A'], ['sol', 'O'], ['astra', 'O'], ['helium', 'G'], ['fresh', 'X'], ['weak', 'X']]);
+const field = [setting('opus_low', 56, 1.3, 3), setting('opus_max', 58, 12, 35), setting('sonnet_low', 42, .5, 2.5), setting('sol_low', 33, .4, 3), setting('sol_max', 44, 1.3, 12), setting('astra_max', 45, 5, 29), setting('helium_low', 22, .6, 3), setting('helium_max', 37, 1.4, 8), setting('weak_max', 5, .01, 1)];
+test('showcases planners, workhorses and quick cheap settings, one per maker in each', () => {
+  assert.deepEqual(showcase(field, makers).tiers, [
+    { key: 'plan', ids: ['opus_max', 'astra_max', 'helium_max'] },
+    { key: 'work', ids: ['opus_low', 'sol_max'] },
+    { key: 'quick', ids: ['sol_low', 'sonnet_low', 'helium_low'] },
+  ]);
+});
+test('a rough time cannot make a model quick', () => {
+  const quick = (rough) => showcase([...field, setting('fresh_low', 30, .1, .5, rough)], makers).tiers[2].ids;
+  assert.ok(quick(false).includes('fresh_low')); assert.ok(!quick(true).includes('fresh_low'));
+});
+test('the dial holds every showcased model first, then the best value', () => {
+  const { dial } = showcase(field, makers, 5);
+  assert.deepEqual(dial.map((d) => d.model).sort(), ['astra', 'helium', 'opus', 'sol', 'sonnet']);
+  assert.deepEqual(dial.find((d) => d.model === 'opus').featured, ['opus_low', 'opus_max']);
+  assert.ok(!showcase(field, makers, 6).dial.some((d) => d.model === 'weak'), 'under a third of the top score is not worth showing at any price');
+  assert.ok(!showcase([...field, setting('fresh_max', 57, .1, null)], makers).dial.some((d) => d.model === 'fresh'), 'without any time it cannot go on a clock');
 });
 test('shows only the newest version in each family', () => {
   const data = make(files(), { frontier: [...rows, ...extra('GPT-6.10 B', 'OpenAI', 20), ...extra('GPT-6.2 B', 'OpenAI', 99)] });

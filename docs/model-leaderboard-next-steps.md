@@ -7,7 +7,7 @@ As of December 30, 2026, the page is live at <https://models.robertboscacci.com>
 
 ## Later
 
-- [ ] Add time per level if a reusable source publishes it for current models.
+- [ ] Replace the estimated times if a reusable source publishes time per level for current models.
 - [ ] Link the page from the main site.
 
 See [the findings](model-leaderboard.md) and [how the updater works](../services/models/README.md).
