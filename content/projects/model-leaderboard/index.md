@@ -4,8 +4,8 @@ showTableofcontents: true
 date: 2026-12-30T00:00:00-08:00
 lastmod: 2026-12-30T00:00:00-08:00
 draft: false
-description: "A daily-updated page that compares AI coding models at every reasoning level by benchmark score, cost per task, and time per task."
-summary: "A daily-updated comparison of AI coding models at every reasoning level, by score, cost, and time."
+description: "A dashboard that compares AI coding models by benchmark score, cost per task, and time per task at every reasoning level. It refreshes four times a day."
+summary: "A comparison of AI coding models at every reasoning level by score, cost, and time, refreshed four times a day."
 featureUrl: "https://media.robertboscacci.com/photos/model-leaderboard/leaderboard-desktop.png"
 featureAlt: "Screenshot of the model leaderboard showing a clock-style chart of models beside a table of picks."
 keywords:
@@ -24,7 +24,7 @@ tags:
   - Product and Web Development
 ---
 
-This project is a web page that compares current AI coding models by score, cost, and time. It covers each model at each reasoning level that has been tested, because one model can vary widely between its lowest and highest levels. The data updates once a day.
+This project is a web page that compares current AI coding models by score, cost, and time. It covers each model at each reasoning level that has been tested, because one model can vary widely between its lowest and highest levels. The data refreshes four times a day.
 
 - Live page: [models.robertboscacci.com](https://models.robertboscacci.com/)
 - Source: [services/models](https://github.com/boscacci/robertboscacci.com/tree/main/services/models)
@@ -92,7 +92,7 @@ Each group shows up to three models from different companies and expands to five
 
 ## Architecture
 
-- An AWS Lambda function runs daily at 8:30am Pacific, downloads the results, and writes one JSON file.
+- An AWS Lambda function runs every six hours, downloads the results, and writes one JSON file.
 - A static HTML, CSS, and JavaScript page draws everything from that file, without a framework or chart library.
 - The files are in a private S3 bucket behind CloudFront.
 - Infrastructure is managed with OpenTofu, with separate development and production deployments.
