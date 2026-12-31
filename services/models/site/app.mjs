@@ -214,10 +214,14 @@ function map(box) {
   for (const v of ticks(0, W >= 460)) { svg(root, 'line', { class: 'rule', x1: X(v), x2: X(v), y1: 8, y2: H - B }); svg(root, 'text', { class: 'xtick', x: Math.min(X(v), W - 20), y: H - 8, 'text-anchor': 'middle' }, AXES[keys[0]].show(v)); }
   const ahead = (o, s) => { const gaps = keys.map((k) => (o[k] - s[k]) * AXES[k].better); return Math.min(...gaps) >= 0 && Math.max(...gaps) > 0; };
   const beaters = new Map(all.map((s) => [s.id, keys.includes('time') ? all.filter((o) => ahead(o, s)).sort((a, b) => b.score - a.score).map((o) => o.id) : s.beatenBy])); // score and cost use the list that also counts models not shown here
+  const size = (s) => (picked.has(s.id) ? 7 : 4);
   const groups = data.models.filter((m) => all.some((s) => s.model === m.id)).map((m) => {
     const mine = all.filter((s) => s.model === m.id), g = svg(root, 'g', { 'data-model': m.id });
     const line = svg(g, 'polyline', { points: mine.map((s) => `${x(s)},${y(s)}`).join(' ') }); line.style.stroke = colour(m.maker);
-    for (const s of mine) { const c = svg(g, 'circle', { cx: x(s), cy: y(s), r: picked.has(s.id) ? 7 : 4 }); c.style.stroke = colour(m.maker); c.style.fill = beaters.get(s.id).length ? 'var(--bg)' : colour(m.maker); }
+    for (const s of [...mine].sort((a, b) => size(b) - size(a))) { // small dots go over big ones, and a thin gap keeps overlapping dots apart
+      if (all.some((o) => o !== s && Math.hypot(x(o) - x(s), y(o) - y(s)) < size(o) + size(s) + 3)) svg(g, 'ellipse', { class: 'gap', cx: x(s), cy: y(s), rx: size(s) + 2.2, ry: size(s) + 2.2 });
+      const c = svg(g, 'circle', { cx: x(s), cy: y(s), r: size(s) }); c.style.stroke = colour(m.maker); c.style.fill = beaters.get(s.id).length ? 'var(--bg)' : colour(m.maker);
+    }
     return { m, mine, g };
   });
   const taken = all.map((s) => [x(s) - 6, y(s) - 6, x(s) + 6, y(s) + 6]);
