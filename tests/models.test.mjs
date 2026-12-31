@@ -121,6 +121,12 @@ test('every file the page links to is uploaded and compared before production', 
   assert.ok(files.includes('icon.svg') && files.includes('icon.png'));
   for (const f of files) { assert.ok(existsSync(new URL(`../services/models/site/${f}`, import.meta.url)), f); assert.ok(infra.includes(`"${f}"`), f); assert.match(deploy, new RegExp(`for file in [^;]*\\b${f.replace('.', '\\.')}`)); }
 });
+test('only the fast and cheap chart starts hidden', () => {
+  const page = readFileSync(new URL('../services/models/site/index.html', import.meta.url), 'utf8'), charts = (html) => [...html.matchAll(/data-x="(\w+)" data-y="(\w+)"/g)].map((m) => `${m[1]}/${m[2]}`);
+  const folded = [...page.matchAll(/<details(?![^>]*\bopen\b)[^>]*>[\s\S]*?<\/details>/g)].map((m) => m[0]).join('');
+  assert.deepEqual(charts(page), ['time/score', 'cost/score', 'time/cost']);
+  assert.deepEqual(charts(folded), ['time/cost']);
+});
 test('leaves the build number out of a model’s name but keeps the newest build', () => {
   const data = make(files(), { frontier: [...rows, ...extra('Claude Z Flash 1017', 'Anthropic', 45), ...extra('Claude Z Flash 1214', 'Anthropic', 45)] });
   assert.deepEqual(data.models.filter((m) => m.name.startsWith('Claude Z')).map((m) => [m.id, m.name]), [['claude-z-flash-1214', 'Claude Z Flash']]);
