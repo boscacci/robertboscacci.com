@@ -32,4 +32,8 @@ The dial, the groups, the chart and the main table use the average of FrontierCo
 
 If a run fails, the last good data stays online and the `models-leaderboard-failed` alarm notifies `NotifyMe`. A redesign of FrontierCode's page, a renamed column in Epoch's files or a change to LiveBench's page script are the likeliest causes.
 
-Deploy a merged commit with `scripts/deploy-models.sh dev` (needs AWS CLI, OpenTofu, Node 22 and Python 3) and try it at <https://models-dev.robertboscacci.com>. Once someone approves it, tag that commit `models/vX.Y.Z`, record the approval in its GitHub release and run `scripts/deploy-models.sh production`, which refuses anything dev isn't already running. To roll back, do the same from an earlier tag; `models/v1.1.0` and older use the old script, which takes no argument. Test the collector with `npm run test:models`. The deployment script also checks the schedule with a mocked OpenTofu plan.
+Deploy a merged commit with `scripts/deploy-models.sh dev` (AWS CLI, OpenTofu, Node 22, and Python 3). Smoke test <https://models-dev.robertboscacci.com> before approving production.
+
+For production, keep the exact Lambda ZIP tested in dev. Record the tag, commit, ZIP SHA-256, dev verification time, and production approval in `release.json`. Create an annotated `models/vX.Y.Z` tag on the dev-tested commit with a line reading `Release record SHA-256: <hex checksum>`. Publish both `updater.zip` and `release.json` on that GitHub release. From a clean, reviewed checkout, run `scripts/deploy-models.sh production models/vX.Y.Z` (also needs GitHub CLI and jq). It verifies the approval and ZIP, checks that dev serves the release, applies the tagged configuration, and refreshes production.
+
+To roll back, test the prior release on dev and record a production approval for that deployment. Run `npm run test:models` for collector and release tests. The deployment script also checks the schedule with a mocked OpenTofu plan.

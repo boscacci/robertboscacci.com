@@ -12,7 +12,7 @@
     "test:release": "node --test tests/site-release.test.mjs",
     "release:site": "node scripts/promote-site.mjs",
     "test:howlong": "node --test tests/howlong*.test.mjs",
-    "test:models": "node --test tests/models.test.mjs"
+    "test:models": "node --test tests/models.test.mjs tests/models-release.test.mjs"
   },
   "engines": {
     "node": ">=22"
