@@ -35,6 +35,7 @@ if [[ $environment == production ]]; then
 fi
 export TF_DATA_DIR="$work/tofu"
 "$tf" -chdir=infra/models init -input=false -lockfile=readonly -backend-config="key=models/$environment.tfstate" >/dev/null
+"$tf" -chdir=infra/models test -no-color
 "$tf" -chdir=infra/models plan -input=false -var="environment=$environment" -var="package=$work/updater.zip" -out="$work/plan"
 if [[ $environment == production ]]; then
   read -rp 'Apply this plan to production? Type yes: ' answer

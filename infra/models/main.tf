@@ -68,7 +68,7 @@ resource "aws_lambda_function" "updater" {
   tags       = local.tags
 }
 
-# 8:30am Pacific, through daylight saving changes
+# Every six hours in UTC, including through daylight saving changes.
 resource "aws_iam_role" "schedule" {
   name               = "${local.name}-schedule"
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "scheduler.amazonaws.com" }, Condition = { StringEquals = { "aws:SourceAccount" = local.account } } }] })
@@ -80,8 +80,8 @@ resource "aws_iam_role_policy" "schedule" {
 }
 resource "aws_scheduler_schedule" "daily" {
   name                         = "${local.name}-daily"
-  schedule_expression          = "cron(30 8 * * ? *)"
-  schedule_expression_timezone = "America/Los_Angeles"
+  schedule_expression          = "cron(30 4,10,16,22 * * ? *)"
+  schedule_expression_timezone = "Etc/UTC"
   flexible_time_window { mode = "OFF" }
   target {
     arn      = aws_lambda_function.updater.arn
@@ -91,7 +91,7 @@ resource "aws_scheduler_schedule" "daily" {
 }
 resource "aws_cloudwatch_metric_alarm" "failed" {
   alarm_name          = "${local.name}-failed"
-  alarm_description   = "The daily model update failed. The last good page is still online. Check the updater's log group."
+  alarm_description   = "A scheduled model update failed. The last good page is still online. Check the updater's log group."
   namespace           = "AWS/Lambda"
   metric_name         = "Errors"
   dimensions          = { FunctionName = aws_lambda_function.updater.function_name }

@@ -1,6 +1,6 @@
 # models.robertboscacci.com
 
-A Lambda runs daily at 8:30am Pacific. It combines five benchmarks, recalculates the picks and writes `site/data.json`, which the static page draws. A setting is one model at one reasoning level.
+EventBridge Scheduler starts the Lambda every six hours at 04:30, 10:30, 16:30, and 22:30 UTC. The Lambda combines five benchmarks, recalculates the picks, and writes `site/data.json` for the dashboard. The archive keeps the latest successful snapshot per UTC date. A setting is one model at one reasoning level.
 
 | Source | Gives | Levels | Read from |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ The dial, the groups, the chart and the main table use the average of FrontierCo
 - **Beaten:** another setting scores at least as high for no more money on the same benchmark, and is better on one of the two.
 - **Shown:** the newest version in each Anthropic, Google, OpenAI and xAI family, if released in the last 180 days, plus other makers' contenders and anything showcased or on the dial. A model that only GameBench 2 lists needs a release date in Epoch's metadata.
 - **Time:** LiveBench times each model at one level. The other levels are estimates, marked ~: LiveBench's minutes scaled by the tokens each level uses relative to the timed one, averaged over FrontierCode and CursorBench. On December 30, 2026, GameBench 2's timings showed a level's time per token typically within 16% of the same model's top level, and FrontierCode's and CursorBench's token ratios agreed within 17%. In both checks about one in ten was off by nearly double.
-- **New models:** nothing is listed by hand. A model appears the morning after FrontierCode publishes it. A new version replaces the old one only once FrontierCode or CursorBench has scored it. Its maker comes from whichever source knows the family, or else the first word of its name. Until LiveBench times it, its times are rough guesses from the median time per token of its maker's other models, and a maker with no timed models has none.
+- **New models:** nothing is listed by hand. A model can appear on the next refresh after FrontierCode or Epoch’s copy of CursorBench includes its scores. A new version replaces the old one only once one of those two sources has scored it. Its maker comes from whichever source knows the family, or else the first word of its name. Until LiveBench times it, its times are rough guesses from the median time per token of its maker's other models, and a maker with no timed models has none.
 - **Showcased:** three groups, each with the best setting from up to three makers. No setting is in two groups, filled in this order:
   - *Planning only:* the highest score, at any price. At least 60% of the top score.
   - *Everyday work:* the best value (score and log cost weighed equally). At least 60% of the top score, for no more than the median cost.
@@ -32,4 +32,4 @@ The dial, the groups, the chart and the main table use the average of FrontierCo
 
 If a run fails, the last good data stays online and the `models-leaderboard-failed` alarm notifies `NotifyMe`. A redesign of FrontierCode's page, a renamed column in Epoch's files or a change to LiveBench's page script are the likeliest causes.
 
-Deploy a merged commit with `scripts/deploy-models.sh dev` (needs AWS CLI, OpenTofu, Node 22 and Python 3) and try it at <https://models-dev.robertboscacci.com>. Once someone approves it, tag that commit `models/vX.Y.Z`, record the approval in its GitHub release and run `scripts/deploy-models.sh production`, which refuses anything dev isn't already running. To roll back, do the same from an earlier tag; `models/v1.1.0` and older use the old script, which takes no argument. Test with `npm run test:models`.
+Deploy a merged commit with `scripts/deploy-models.sh dev` (needs AWS CLI, OpenTofu, Node 22 and Python 3) and try it at <https://models-dev.robertboscacci.com>. Once someone approves it, tag that commit `models/vX.Y.Z`, record the approval in its GitHub release and run `scripts/deploy-models.sh production`, which refuses anything dev isn't already running. To roll back, do the same from an earlier tag; `models/v1.1.0` and older use the old script, which takes no argument. Test the collector with `npm run test:models`. The deployment script also checks the schedule with a mocked OpenTofu plan.
